@@ -43,10 +43,11 @@ export const MILLETS = [
 ];
 
 // Facts are from data/products.csv; display extras (pouch colour, short label) are ours.
-const EXTRA: Record<string, { label: string; colour: string; ink: string; blurb: string; tags: string[] }> = {
-  "MM-RCH-01": { label: "Ragi Chips", colour: "#c8552b", ink: "#fff6e8", blurb: "Thin, salty and crunchy. The desk drawer classic.", tags: ["Baked not fried", "No maida", "5 g protein a pack"] },
-  "MM-JPF-02": { label: "Jowar Puffs", colour: "#2f7d3b", ink: "#fff6e8", blurb: "Light puffs with a mild masala kick.", tags: ["Puffed not fried", "Mild spice"] },
-  "MM-BCK-03": { label: "Bajra Cookies", colour: "#efe0b8", ink: "#1f4d2b", blurb: "Crumbly, nutty and very chai-friendly.", tags: ["Sweetened with jaggery", "No refined sugar"] },
+// photo: a product shot in public/ (from ASSESTS/); products without one show a drawn pouch.
+const EXTRA: Record<string, { label: string; colour: string; ink: string; blurb: string; tags: string[]; photo?: string }> = {
+  "MM-RCH-01": { photo: "/brand/products/ragi-chips.jpg", label: "Ragi Chips", colour: "#c8552b", ink: "#fff6e8", blurb: "Thin, salty and crunchy. The desk drawer classic.", tags: ["Baked not fried", "No maida", "5 g protein a pack"] },
+  "MM-JPF-02": { photo: "/brand/products/jowar-puffs.jpg", label: "Jowar Puffs", colour: "#2f7d3b", ink: "#fff6e8", blurb: "Light puffs with a mild masala kick.", tags: ["Puffed not fried", "Mild spice"] },
+  "MM-BCK-03": { photo: "/brand/products/bajra-cookies.jpg", label: "Bajra Cookies", colour: "#efe0b8", ink: "#1f4d2b", blurb: "Crumbly, nutty and very chai-friendly.", tags: ["Sweetened with jaggery", "No refined sugar"] },
   "MM-FMX-04": { label: "Breakfast Mix", colour: "#e9a93a", ink: "#3b2410", blurb: "Add milk or curd and breakfast is sorted.", tags: ["Ready in 5 minutes", "Foxtail millet"] },
   "MM-RCC-05": { label: "Choco Cookies", colour: "#4a2418", ink: "#ffd9a8", blurb: "Ragi flour meets dark chocolate.", tags: ["Launching 15 Jan", "Sweetened with cane sugar", "No maida"] },
   "MM-MXN-06": { label: "Namkeen Mix", colour: "#e07a2c", ink: "#fff6e8", blurb: "Roasted crunch in tiffin-size packs.", tags: ["Roasted", "Tiffin-size packs inside"] },

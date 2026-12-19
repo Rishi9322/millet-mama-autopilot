@@ -133,6 +133,11 @@
 .mm-card:hover { transform: translateY(-8px) rotate(-1deg); box-shadow: 0 18px 0 -4px var(--c), 0 28px 40px -18px color-mix(in srgb, var(--c) 70%, transparent); }
 .mm-card:hover .mm-pouch { animation: mm-jump 0.6s var(--pop); }
 @keyframes mm-jump { 0% { transform: none; } 40% { transform: translateY(-18px) rotate(-6deg) scale(1.05); } 100% { transform: none; } }
+/* product art: a square cream stage, the real shot fills it; drawn pouches sit centred on the same stage */
+.mm-shot { position: relative; aspect-ratio: 1; margin: -0.4rem -0.3rem 0; border-radius: 18px; overflow: hidden; background: #f9eedb; display: grid; place-items: center; }
+.mm-shot .mm-pouch { width: 52%; }
+.mm-shot-img { object-fit: cover; transform: scale(1.12); transition: transform 0.5s var(--pop); }
+.mm-card:hover .mm-shot-img { transform: scale(1.2) rotate(-2deg); }
 .mm-card-name { font-size: 1.35rem; font-weight: 800; margin: 1.1rem 0 0.3rem; line-height: 1.1; }
 .mm-card-blurb { margin: 0 0 0.9rem; line-height: 1.45; color: #5a4636; }
 .mm-tags { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }

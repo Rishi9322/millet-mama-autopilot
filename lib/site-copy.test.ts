@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { checkPost } from "./guardrails.ts";
 import { SITE_COPY, siteProducts } from "./site-copy.ts";
 
@@ -21,6 +22,12 @@ test("'baked not fried' appears only on the baked product", () => {
     const all = [p.blurb, ...p.tags].join(" ").toLowerCase();
     if (all.includes("baked not fried")) assert.equal(p.sku, "MM-RCH-01");
   }
+});
+
+test("ragi chips, jowar puffs and bajra cookies show their product shot, and every shot file exists", () => {
+  const ps = siteProducts();
+  for (const sku of ["MM-RCH-01", "MM-JPF-02", "MM-BCK-03"]) assert.ok(ps.find((p) => p.sku === sku)!.photo, `${sku} has no photo`);
+  for (const p of ps) if (p.photo) assert.ok(existsSync(new URL(`../public${p.photo}`, import.meta.url)), `${p.photo} missing`);
 });
 
 test("sweetened products say what they are sweetened with, and the launch product is marked as not on sale", () => {

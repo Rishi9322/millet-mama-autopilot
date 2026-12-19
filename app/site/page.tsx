@@ -96,7 +96,11 @@ export default function SitePage() {
               {products.map((p, i) => (
                 <li key={p.sku} className="mm-card" data-reveal style={{ "--i": i, "--c": p.colour } as React.CSSProperties}>
                   {p.sku === "MM-RCC-05" && <span className="mm-flag">Soon</span>}
-                  <Pouch label={p.label} colour={p.colour} ink={p.ink} />
+                  <div className="mm-shot">
+                    {p.photo
+                      ? <Image src={p.photo} alt={`${p.label} pack`} fill sizes="(max-width: 520px) 90vw, (max-width: 1000px) 45vw, 280px" className="mm-shot-img" />
+                      : <Pouch label={p.label} colour={p.colour} ink={p.ink} />}
+                  </div>
                   <h3 className="mm-card-name">{p.name.replace(/ \(.*\)$/, "")}</h3>
                   <p className="mm-card-blurb">{p.blurb}</p>
                   <ul className="mm-tags">{p.tags.map((t) => <li key={t}>{t}</li>)}</ul>
