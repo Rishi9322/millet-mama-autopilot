@@ -10,6 +10,45 @@ import { AddToCart, CartButton, CartDrawer, NewsletterForm, Tracker } from "./sh
 
 const GRAINS = Array.from({ length: 18 }, (_, i) => i); // decorative floating grains in the hero
 const NUMBERS = [1400, 4800, 900, 6];
+const URL_ = "https://millet-mama-autopilot.vercel.app";
+
+// Structured data for search and AI answer engines, built from the same data the page shows.
+function jsonLd() {
+  const org = { "@type": "Organization", "@id": `${URL_}/site#org`, name: "Millet Mama", url: `${URL_}/site`, logo: `${URL_}/brand/logo.png`, address: { "@type": "PostalAddress", addressLocality: "Pune", addressCountry: "IN" } };
+  const graph = [
+    org,
+    { "@type": "WebSite", "@id": `${URL_}/site#website`, name: "Millet Mama", url: `${URL_}/site`, publisher: { "@id": org["@id"] }, inLanguage: "en-IN" },
+    {
+      "@type": "ItemList",
+      name: "Millet Mama snacks",
+      itemListElement: siteProducts().map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "Product",
+          sku: p.sku,
+          name: p.name,
+          brand: { "@type": "Brand", name: "Millet Mama" },
+          image: `${URL_}${p.photo ?? "/brand/logo.png"}`,
+          description: p.facts,
+          offers: {
+            "@type": "Offer",
+            price: p.price,
+            priceCurrency: "INR",
+            availability: "https://schema.org/PreOrder",
+            url: `${URL_}/site#shelf`,
+            ...(p.sku === "MM-RCC-05" && { availabilityStarts: "2027-01-15T00:00:00+05:30" }),
+          },
+        },
+      })),
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: C.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
+  ];
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+}
 
 function Pouch({ label, colour, ink, small }: { label: string; colour: string; ink: string; small?: boolean }) {
   return (
@@ -28,6 +67,7 @@ export default function SitePage() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd() }} />
       <a href="#shelf" className="mm-skip">Skip to the snacks</a>
       <div className="mm-progress" aria-hidden />
       <Reveals />
@@ -211,6 +251,21 @@ export default function SitePage() {
               <h2 id="mm-news-h" className="mm-h2">{C.newsletter[0]}</h2>
               <p className="mm-sub">{C.newsletter[1]}</p>
               <NewsletterForm source="newsletter" cta={C.newsletter[2]} note={C.newsletter[3]} />
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="mm-section mm-faq" id="faq" aria-labelledby="mm-faq-h">
+          <div className="mm-wrap">
+            <h2 id="mm-faq-h" className="mm-h2" data-reveal>{C.faqHead[0]}</h2>
+            <div className="mm-faq-list">
+              {C.faq.map((f) => (
+                <details key={f.q} className="mm-faq-item">
+                  <summary>{f.q}</summary>
+                  <p className="mm-sub">{f.a}</p>
+                </details>
+              ))}
             </div>
           </div>
         </section>

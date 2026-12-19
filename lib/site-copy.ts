@@ -57,6 +57,38 @@ export const SITE_COPY = {
     "We are not shipping just yet. Do not worry: keep supporting us and we will come through, one day or some day. Till then, subscribe to our newsletter.",
   ],
   footer: ["Made with millets in Pune.", "Millet Mama is a fictional brand created for the Pilgrim AI build challenge."],
+  // Visible FAQ on /site, mirrored into FAQPage JSON-LD. Prices are built from PRODUCTS so they never drift.
+  faqHead: ["Questions, answered"],
+  faq: [
+    {
+      q: "Which millets does Millet Mama use?",
+      a: "Millet Mama uses four millets: ragi (finger millet), jowar (sorghum), bajra (pearl millet) and foxtail millet (kangni). Ragi goes into the chips and choco cookies, jowar into the masala puffs, bajra into the cookies and foxtail into the breakfast mix.",
+    },
+    {
+      q: "How much do Millet Mama snacks cost?",
+      a: `Packs cost Rs ${Math.min(...PRODUCTS.map((p) => p.price))} to Rs ${Math.max(...PRODUCTS.map((p) => p.price))}. ${PRODUCTS.map((p) => `${p.name}: Rs ${p.price}`).join("; ")}.`,
+    },
+    {
+      q: "Are Ragi Chips baked?",
+      a: "Yes. Ragi Chips Classic Salted are baked, and they are the only baked snack on the shelf. Masala Jowar Puffs are puffed and the Millet Namkeen Mix is roasted.",
+    },
+    {
+      q: "What are the Bajra cookies sweetened with?",
+      a: "Bajra Jaggery Cookies are sweetened with jaggery and have no refined sugar. The upcoming Ragi Choco Cookies are sweetened with cane sugar.",
+    },
+    {
+      q: "When do Ragi Choco Cookies launch?",
+      a: `Ragi Choco Cookies launch on 15 January 2027. They are made with ragi flour and dark chocolate, with no maida, and a 150 g pack will cost Rs ${PRODUCTS.find((p) => p.sku === "MM-RCC-05")!.price}. They are not on sale yet.`,
+    },
+    {
+      q: "Can I order Millet Mama snacks now?",
+      a: "Not yet. You can add snacks to your cart and place an order to tell us what you want, but nothing ships and no payment is taken. Join the snack letter to hear about launch days first.",
+    },
+    {
+      q: "Where is Millet Mama made?",
+      a: "Millet Mama snacks are made in a kitchen in Pune, India. Millet Mama is a fictional brand created for the Pilgrim AI build challenge.",
+    },
+  ],
 };
 
 export const MILLETS = [

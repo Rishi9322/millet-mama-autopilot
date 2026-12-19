@@ -7,7 +7,7 @@ import { SITE_COPY, siteProducts } from "./site-copy.ts";
 // The brand site is marketing copy too: it must obey the same "never say" rules as every post.
 test("every line of brand-site copy passes the brand guardrails", () => {
   const lines: [string, string | null][] = [
-    ...Object.values(SITE_COPY).flat().map((l): [string, null] => [l, null]),
+    ...Object.values(SITE_COPY).flat().flatMap((l) => (typeof l === "string" ? [l] : [l.q, l.a])).map((l): [string, null] => [l, null]),
     ...siteProducts().flatMap((p) => [p.name, p.blurb, ...p.tags].map((l): [string, string] => [l, p.sku])), // checked against its own product
   ];
   assert.ok(lines.length > 20);
