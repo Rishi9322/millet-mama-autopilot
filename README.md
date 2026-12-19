@@ -17,7 +17,7 @@ With no `DATABASE_URL` set, the app uses PGlite, a real Postgres compiled to WAS
 
 ## Set up the real channels (about 15 minutes)
 
-1. **OpenRouter**: add $2 credit, create a key with a spending limit, and set it as `OPENROUTER_API_KEY`.
+1. **Gemini**: create a key in Google AI Studio and set it as `GEMINI_API_KEY`. The free tier is enough.
 2. **Telegram**: in Telegram, open @BotFather and send `/newbot` to get `TELEGRAM_BOT_TOKEN`. Create a public test channel, add the bot as an admin with permission to post, and set `TELEGRAM_CHAT_ID=@your_channel_name`.
 3. **Discord**: create a test server, then go to channel settings > Integrations > Webhooks > New webhook > Copy URL, and set it as `DISCORD_WEBHOOK_URL`.
 4. **Postgres**: create a free Neon (or Supabase) database and set `DATABASE_URL`. Tables and the 30 seed topics are created on the first request.
@@ -30,7 +30,7 @@ With no `DATABASE_URL` set, the app uses PGlite, a real Postgres compiled to WAS
 |---|---|
 | `lib/brand.ts` | Products, pillars, channels and seed topics (from `data/`) |
 | `lib/guardrails.ts` | Deterministic brand-rule checker (never trusts the AI) |
-| `lib/generate.ts` | OpenRouter call, prompt, JSON parsing |
+| `lib/generate.ts` | Gemini call (cheapest model first), prompt, JSON parsing |
 | `lib/publish.ts` | Cron worker: claim, re-check, send, retry, log |
 | `lib/db.ts`, `lib/schema.ts` | Postgres connection, 3 tables, seeding |
 | `lib/time.ts` | UTC in the DB, India time on screen |

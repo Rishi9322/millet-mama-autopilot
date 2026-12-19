@@ -12,7 +12,7 @@ I designed for her: one non-technical person checking in a few minutes a day, on
   Founder (browser)
       │  pick topic + channels
       ▼
-  Next.js server actions ──► OpenRouter (gpt-4o-mini, JSON) ──► draft text
+  Next.js server actions ──► Gemini (3.5 flash-lite, JSON) ──► draft text
       │                                                              │
       │◄────────── guardrail checker (plain code) ◄──────────────────┘
       │            blocked? one automatic AI retry with the problems listed,
@@ -43,10 +43,10 @@ Screens: **Calendar** (month and week, colour per channel), **Create** (generate
 | Scheduling: **external cron (cron-job.org) every minute** calling a protected endpoint | Vercel Cron, a queue (QStash/Inngest), a long-running worker | Vercel Hobby cron runs at most once a day, which fails the "schedule 10 minutes out" test. A queue adds a vendor and more moving parts. A 1-minute poll of a `status + scheduled_at` index is simple, survives restarts, and posts are at most ~1 minute late. The "Publish due now" button calls the same function. |
 | Guardrails in **code**, not only in the prompt | Ask the model to self-check, or a second LLM as a judge | Prompts are suggestions. The brief says *never*. Regex rules are deterministic, testable and free. They run after generation, on every page view of a draft, before approve/schedule, and again right before sending. |
 | Approval: **every post is approved by a human** | Auto-approve low-risk pillars | With a brand-new system, I'd rather the founder sees everything for the first weeks. The guardrails make review fast: a green checklist means she only needs to read for tone. Auto-approval is listed under next steps. |
-| Model: **gpt-4o-mini via OpenRouter** | Free models, Claude/GPT-4-class models | Good at short copy and JSON mode, about $0.0008 per generation, and the paid tier avoids free-tier rate limits failing mid-review. One key, server-side only, with a spending limit. |
+| Model: **Gemini 3.5 Flash-Lite, falling back to 3.5 Flash** | gpt-4o-mini via OpenRouter (the first version used it), bigger "pro" models | Short social copy doesn't need a large model. Flash-Lite writes a post in about 1.5 seconds, supports a strict JSON output mode, and has a free tier, so the founder's Rs 5,000 budget isn't touched. The app tries the cheapest model first and only moves to Flash if Flash-Lite is unavailable (404), rate-limited (429) or down (5xx). A bad request or bad key stops immediately, because another model won't fix it. The key is sent in a header, never in the URL, and only from the server. |
 | DB: **Postgres + Drizzle, 3 tables**, created with `CREATE TABLE IF NOT EXISTS` on first request | Prisma + migrations, SQLite | Small enough to read in one screen. Postgres gives the atomic `UPDATE … RETURNING` the publisher's claim relies on. Brand rules, products and pillars live in code (`lib/brand.ts`), so the rules and the prompt share one source. |
 | Local dev DB: **PGlite** (Postgres in WASM) when `DATABASE_URL` is unset | Docker Postgres | No database server on the dev machine. The same SQL runs in tests and locally, and production uses real Postgres. |
-| Auth: **optional shared password** (HTTP basic auth via `APP_PASSWORD`) | Full user accounts | One founder, one login. It protects the OpenRouter credit and the channels from strangers with the URL. The cron endpoint has its own secret, compared in constant time. |
+| Auth: **optional shared password** (HTTP basic auth via `APP_PASSWORD`) | Full user accounts | One founder, one login. It protects the AI key quota and the channels from strangers with the URL. The cron endpoint has its own secret, compared in constant time. |
 
 ## Cases handled
 
@@ -81,6 +81,8 @@ Cases I found that the brief doesn't mention:
 - **Retry design.** The first idea was "retry 3 times on any error". I split errors into permanent (bad token, deleted webhook, 400) and temporary ones, because retrying a revoked token three times only delays the founder finding out.
 - **The prompt alone wasn't trusted.** Even with rules in the prompt, a model may write "helps with digestion" or "guilt-free". Generation auto-retries once with the violations listed. If it still fails, the post stays a flagged draft and can't be approved.
 
+- **Switched AI provider mid-build.** I started on OpenRouter (gpt-4o-mini), then moved to Google Gemini to use the free tier. My first choice, `gemini-2.5-flash`, returned "no longer available to new users", so I moved to the 3.5 generation, cheapest model first. Only `lib/generate.ts` changed; the prompt, the JSON parsing and the guardrails stayed the same. In a live run (weekend combo topic, jaggery cookies), Telegram, LinkedIn and email drafts all passed every brand rule on the first try, about 1.4 seconds each. The email draft ended with hashtags, so I added "No hashtags" to the email instructions.
+
 ## What's missing or fragile, and what I'd do next
 
 - **No real engagement numbers.** Telegram channel stats and Discord webhooks don't give post-level metrics to a bot. The History page says this plainly. Next: Instagram/LinkedIn insights once API access is approved.
@@ -95,6 +97,6 @@ Cases I found that the brief doesn't mention:
 
 | Item | Cost |
 |---|---|
-| OpenRouter gpt-4o-mini | ~900 input + ~250 output tokens per post, about **$0.0003-0.0008 per generation**. At 5 channels × 7 topics a week, plus retries, that's **under $0.15 a month** (~Rs 13). |
+| Gemini 3.5 Flash-Lite | ~900 input + ~250 output tokens per post. The free tier covers Millet Mama's volume (5 channels × 7 topics a week is about 35-70 calls), so it's **Rs 0**. On the paid tier the same volume would still cost only a few rupees a month. |
 | Vercel Hobby, Neon free, cron-job.org, Telegram Bot API, Discord webhooks | **Rs 0** |
-| **Total** | **Well under Rs 50 a month**, against a Rs 5,000 budget |
+| **Total** | **Rs 0 a month on free tiers**, and only a few rupees on paid tiers, against a Rs 5,000 budget |

@@ -1,7 +1,8 @@
-// AI generation via OpenRouter (gpt-4o-mini). Server-side only: the key never reaches the browser.
+// AI generation via Google Gemini (generateContent, JSON mode). Server-side only: the key never reaches the browser.
 import { PRODUCTS, productBySku, type Channel } from "./brand.ts";
 
-const MODEL = "openai/gpt-4o-mini";
+// Cheapest/fastest first. The next one is only tried if a model is gone (404), rate-limited (429) or down (5xx).
+export const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"] as const;
 
 const BRAND = `You write social posts for Millet Mama, a 6-person millet snack startup in Pune (ragi, jowar, bajra, foxtail millet). Founder: Priya, ex-dietitian.
 Voice: warm, a little cheeky, like a friend who knows food but never lectures. Simple English. Short sentences. One idea per post. Proud of Indian grains, not preachy.
@@ -17,7 +18,7 @@ const FORMAT: Record<Channel, string> = {
   discord: "Discord community post: short (40-90 words), friendly, offer-led, conversational, ends with a question to the community. Simple English. No hashtags.",
   instagram_draft: "Instagram caption: under 120 words, visual-first (describe what the photo shows in the first line), exactly 3-5 hashtags at the end, end with a soft call to action. Light Hinglish OK.",
   linkedin_draft: "LinkedIn post in Priya's own first-person founder voice: 150-220 words, a lesson or a story, no hard selling, at most 3 hashtags. No Hinglish.",
-  email_draft: 'Email newsletter: JSON must also include "subject" (under 45 characters). Body: one short main story, one product highlight, one recipe or tip, 120-200 words. No Hinglish.',
+  email_draft: 'Email newsletter: JSON must also include "subject" (under 45 characters). Body: one short main story, one product highlight, one recipe or tip, 120-200 words. No hashtags. No Hinglish.',
 };
 
 export type GenInput = { channel: Channel; topic: string; pillar: string; sku: string | null; fixes?: string[] };
@@ -44,16 +45,32 @@ export function toBody(channel: Channel, raw: string): string {
   return body;
 }
 
+export function geminiRequest(input: GenInput) {
+  const [system, user] = buildMessages(input);
+  return {
+    systemInstruction: { parts: [{ text: system.content }] },
+    contents: [{ role: "user", parts: [{ text: user.content }] }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0.8, maxOutputTokens: 1024 },
+  };
+}
+
 export async function generatePost(input: GenInput): Promise<string> {
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) throw new Error("OPENROUTER_API_KEY is not set.");
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Title": "Millet Mama Autopilot" },
-    body: JSON.stringify({ model: MODEL, messages: buildMessages(input), response_format: { type: "json_object" }, temperature: 0.8, max_tokens: 700 }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!res.ok) throw new Error(`OpenRouter error ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const data = await res.json();
-  return toBody(input.channel, data.choices?.[0]?.message?.content ?? "");
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY is not set.");
+  let lastError = "";
+  for (const model of MODELS) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, // key in a header, never in the URL
+      body: JSON.stringify(geminiRequest(input)),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return toBody(input.channel, data.candidates?.[0]?.content?.parts?.[0]?.text ?? "");
+    }
+    lastError = res.status === 429 ? "Gemini rate limit reached (free tier). Wait a minute and try again." : `Gemini error ${res.status}: ${(await res.text()).slice(0, 200)}`;
+    if (res.status !== 404 && res.status !== 429 && res.status < 500) break; // bad request/key: another model won't help
+  }
+  throw new Error(lastError);
 }
