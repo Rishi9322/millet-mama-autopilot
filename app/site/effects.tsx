@@ -47,7 +47,11 @@ export function CountUp({ to }: { to: number }) {
  * on the canvas. Every 4th frame loads first so scrubbing works at once; the rest fill in after.
  * Reduced motion: a single still (the last frame) with all captions.
  */
-export function ScrollFilm({ count, base, captions, label }: { count: number; base: string; captions: string[]; label: string }) {
+export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focusX = 0.5 }: {
+  count: number; base: string; captions: string[]; label: string;
+  scrollVh?: number; // track length: more = slower film
+  focusX?: number; // 0..1 horizontal focal point kept in view when "cover" crops a narrow screen
+}) {
   const [box, setBox] = useState<HTMLElement | null>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [step, setStep] = useState(0);
@@ -70,7 +74,8 @@ export function ScrollFilm({ count, base, captions, label }: { count: number; ba
       if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
       const s = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight); // cover
       const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-      ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+      const x = Math.min(0, Math.max(canvas.width - dw, canvas.width / 2 - dw * focusX));
+      ctx.drawImage(img, x, (canvas.height - dh) / 2, dw, dh);
     };
     const load = (i: number) => new Promise<void>((done) => {
       const im = new Image();
@@ -86,19 +91,21 @@ export function ScrollFilm({ count, base, captions, label }: { count: number; ba
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const r = box.getBoundingClientRect();
-        const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+        if (r.bottom < 0 || r.top > innerHeight) return; // off-screen: no work
+        const p =Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
         want = Math.round(p * (count - 1));
         setStep(Math.min(captions.length - 1, Math.floor(p * captions.length)));
         draw();
       });
     };
     if (!reduced) { addEventListener("scroll", onScroll, { passive: true }); onScroll(); }
-    addEventListener("resize", draw);
-    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", draw); cancelAnimationFrame(raf); };
-  }, [box, canvas, count, base, captions.length]);
+    const onResize = reduced ? draw : onScroll; // re-measure, not just redraw
+    addEventListener("resize", onResize);
+    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onResize); cancelAnimationFrame(raf); };
+  }, [box, canvas, count, base, captions.length, focusX]);
 
   return (
-    <div ref={setBox} className="mm-film">
+    <div ref={setBox} className="mm-film" style={{ "--film-h": `${scrollVh}vh` } as React.CSSProperties}>
       <div className="mm-film-stage">
         <canvas ref={setCanvas} className="mm-film-canvas" role="img" aria-label={label} />
         <ol className="mm-film-captions">
