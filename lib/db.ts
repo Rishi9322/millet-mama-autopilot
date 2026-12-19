@@ -59,6 +59,9 @@ async function setup(db: DB) {
     result TEXT NOT NULL,
     error TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  // On Supabase, public tables are also reachable through its auto-generated REST API with the public key.
+  // RLS with no policies shuts that door; the app connects as the table owner, which RLS does not restrict.
+  for (const t of ["topics", "posts", "publish_log"]) await db.execute(sql.raw(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`));
 
   const [{ n }] = await db.select({ n: count() }).from(schema.topics);
   if (n === 0) {
