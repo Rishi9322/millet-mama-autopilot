@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { requireDashboard } from "@/app/guard";
 import { posts, topics } from "@/lib/schema";
 import { generatePost } from "@/lib/generate";
 import { checkPost, isBlocked } from "@/lib/guardrails";
@@ -31,6 +32,7 @@ async function generateChecked(channel: Channel, topic: { title: string; pillar:
 }
 
 export async function generateAction(form: FormData) {
+  await requireDashboard();
   const db = await getDb();
   const channels = form.getAll("channels").map(String).filter((c): c is Channel => (CHANNELS as readonly string[]).includes(c));
   if (!channels.length) redirect("/create?error=" + encodeURIComponent("Pick at least one channel."));
@@ -60,6 +62,7 @@ export async function generateAction(form: FormData) {
 }
 
 export async function saveBodyAction(form: FormData) {
+  await requireDashboard();
   const { db, post } = await loadPost(str(form, "id"));
   if (post.status === "published" || post.status === "publishing") return;
   // Any edit sends the post back to draft: it must be re-checked and re-approved.
@@ -68,6 +71,7 @@ export async function saveBodyAction(form: FormData) {
 }
 
 export async function regenerateAction(form: FormData) {
+  await requireDashboard();
   const { db, post, topic } = await loadPost(str(form, "id"));
   if (post.status !== "draft") return;
   const v = checkPost({ channel: post.channel as Channel, body: post.body, sku: topic.productSku });
@@ -77,6 +81,7 @@ export async function regenerateAction(form: FormData) {
 }
 
 export async function approveAction(form: FormData) {
+  await requireDashboard();
   const { db, post, topic } = await loadPost(str(form, "id"));
   if (isBlocked(checkPost({ channel: post.channel as Channel, body: post.body, sku: topic.productSku }))) return; // UI hides the button too
   await db.update(posts).set({ status: "approved", updatedAt: new Date() }).where(and(eq(posts.id, post.id), eq(posts.status, "draft")));
@@ -84,6 +89,7 @@ export async function approveAction(form: FormData) {
 }
 
 export async function scheduleAction(form: FormData) {
+  await requireDashboard();
   const { db, post, topic } = await loadPost(str(form, "id"));
   const when = parseIST(str(form, "when"));
   if (!isLive(post.channel)) return; // drafts for Instagram/LinkedIn/email are published by hand
@@ -98,6 +104,7 @@ export async function scheduleAction(form: FormData) {
 }
 
 export async function cancelAction(form: FormData) {
+  await requireDashboard();
   const db = await getDb();
   await db.update(posts).set({ status: "approved", scheduledAt: null, updatedAt: new Date() })
     .where(and(eq(posts.id, str(form, "id")), eq(posts.status, "scheduled")));
@@ -105,6 +112,7 @@ export async function cancelAction(form: FormData) {
 }
 
 export async function retryAction(form: FormData) {
+  await requireDashboard();
   const db = await getDb();
   await db.update(posts).set({ status: "scheduled", scheduledAt: new Date(), attempts: 0, updatedAt: new Date() })
     .where(and(eq(posts.id, str(form, "id")), eq(posts.status, "failed")));
@@ -113,6 +121,7 @@ export async function retryAction(form: FormData) {
 }
 
 export async function publishNowAction() {
+  await requireDashboard();
   const r = await publishDue();
   done();
   redirect(`/history?ran=${r.published}.${r.retrying}.${r.failed}`);
