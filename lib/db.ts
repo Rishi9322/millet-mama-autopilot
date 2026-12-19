@@ -1,0 +1,67 @@
+// One DB connection per server process. Tables are created on first use (no migration tool:
+// 3 small tables, CREATE IF NOT EXISTS is easier to read and explain).
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import { sql, count } from "drizzle-orm";
+import * as schema from "./schema.ts";
+import { SEED_TOPICS } from "./brand.ts";
+
+export type DB = PostgresJsDatabase<typeof schema>;
+const g = globalThis as unknown as { _db?: Promise<DB> };
+
+export function getDb(): Promise<DB> {
+  g._db ??= connect().catch((e) => { g._db = undefined; throw e; });
+  return g._db;
+}
+
+async function connect(): Promise<DB> {
+  let db: DB;
+  if (process.env.DATABASE_URL) {
+    // prepare:false keeps it working behind Supabase/Neon poolers
+    db = drizzle(postgres(process.env.DATABASE_URL, { prepare: false, max: 3 }), { schema });
+  } else {
+    // ponytail: local-dev fallback only (Postgres compiled to WASM, in-process). Production sets DATABASE_URL.
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { drizzle: pgliteDrizzle } = await import("drizzle-orm/pglite");
+    db = pgliteDrizzle(new PGlite(process.env.PGLITE_DIR || "./.pglite"), { schema }) as unknown as DB;
+  }
+  await setup(db);
+  return db;
+}
+
+async function setup(db: DB) {
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS topics (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    pillar TEXT NOT NULL,
+    product_sku TEXT,
+    status TEXT NOT NULL DEFAULT 'idea',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS posts (
+    id TEXT PRIMARY KEY,
+    topic_id INTEGER NOT NULL REFERENCES topics(id),
+    channel TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    scheduled_at TIMESTAMPTZ,
+    published_at TIMESTAMPTZ,
+    external_id TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS posts_due ON posts (status, scheduled_at)`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS publish_log (
+    id SERIAL PRIMARY KEY,
+    post_id TEXT NOT NULL REFERENCES posts(id),
+    attempt_no INTEGER NOT NULL,
+    result TEXT NOT NULL,
+    error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+
+  const [{ n }] = await db.select({ n: count() }).from(schema.topics);
+  if (n === 0) {
+    await db.insert(schema.topics).values(SEED_TOPICS.map((t) => ({ title: t.title, pillar: t.pillar, productSku: t.sku })));
+  }
+}
