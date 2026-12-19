@@ -4,6 +4,20 @@ import { PRODUCTS, productBySku, type Channel } from "./brand.ts";
 
 export type Violation = { rule: string; severity: "block" | "warn"; message: string };
 
+// Shown as a pass/fail checklist on every post card.
+export const RULES: { id: string; label: string }[] = [
+  { id: "health_claim", label: "No health or medical claims" },
+  { id: "sugar_free", label: '"Sugar-free" only where true' },
+  { id: "banned_word", label: "No avoided words (guilt-free, superfood...)" },
+  { id: "too_many_emojis", label: "Max 2 emojis" },
+  { id: "too_many_hashtags", label: "Max 5 hashtags" },
+  { id: "all_caps", label: "No ALL CAPS shouting" },
+  { id: "competitor", label: "No other brands named" },
+  { id: "customer_content", label: "No customer names or reviews" },
+  { id: "baked_claim", label: '"Baked not fried" only for baked products' },
+  { id: "format", label: "Fits the channel format" },
+];
+
 const HEALTH = [
   /\bcur(e|es|ed|ing)\b/i,
   /\bprevent(s|ed|ing|ion)?\b/i,
