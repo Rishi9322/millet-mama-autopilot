@@ -42,7 +42,74 @@ export function CountUp({ to }: { to: number }) {
   return <span ref={setEl}>{n.toLocaleString("en-IN")}</span>;
 }
 
-const LAUNCH = Date.parse("2027-01-15T00:00:00+05:30");
+/**
+ * Scroll-driven film: the section is tall, its inner stage sticks, and scroll progress picks the frame drawn
+ * on the canvas. Every 4th frame loads first so scrubbing works at once; the rest fill in after.
+ * Reduced motion: a single still (the last frame) with all captions.
+ */
+export function ScrollFilm({ count, base, captions, label }: { count: number; base: string; captions: string[]; label: string }) {
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    if (!box || !canvas) return;
+    const ctx = canvas.getContext("2d")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; // CSS shows the still layout
+    const imgs: (HTMLImageElement | null)[] = Array(count).fill(null);
+    let want = reduced ? count - 1 : 0;
+    let raf = 0;
+
+    const draw = () => {
+      // nearest loaded frame at or before the wanted one (falls forward if none yet)
+      let i = want;
+      while (i > 0 && !imgs[i]) i--;
+      const img = imgs[i] ?? imgs.find(Boolean);
+      if (!img) return;
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+      if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      const s = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight); // cover
+      const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+      ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+    };
+    const load = (i: number) => new Promise<void>((done) => {
+      const im = new Image();
+      im.onload = () => { imgs[i] = im; if (Math.abs(i - want) < 4) draw(); done(); };
+      im.onerror = () => done();
+      im.src = `${base}${String(i + 1).padStart(3, "0")}.webp`;
+    });
+    const order = [...Array(count).keys()].sort((a, b) => (a % 4 === 0 ? 0 : 1) - (b % 4 === 0 ? 0 : 1) || a - b);
+    if (reduced) order.unshift(count - 1);
+    (async () => { for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(load)); })();
+
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = box.getBoundingClientRect();
+        const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+        want = Math.round(p * (count - 1));
+        setStep(Math.min(captions.length - 1, Math.floor(p * captions.length)));
+        draw();
+      });
+    };
+    if (!reduced) { addEventListener("scroll", onScroll, { passive: true }); onScroll(); }
+    addEventListener("resize", draw);
+    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", draw); cancelAnimationFrame(raf); };
+  }, [box, canvas, count, base, captions.length]);
+
+  return (
+    <div ref={setBox} className="mm-film">
+      <div className="mm-film-stage">
+        <canvas ref={setCanvas} className="mm-film-canvas" role="img" aria-label={label} />
+        <ol className="mm-film-captions">
+          {captions.map((c, i) => <li key={i} className={i === step ? "is-on" : ""}>{c}</li>)}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+const LAUNCH =Date.parse("2027-01-15T00:00:00+05:30");
 
 /** Live countdown to the Ragi Choco Cookies launch (India time). */
 export function Countdown({ labels }: { labels: string[] }) {

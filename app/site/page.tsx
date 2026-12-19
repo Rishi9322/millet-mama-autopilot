@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { MILLETS, SITE_COPY as C, siteProducts } from "@/lib/site-copy";
-import { Countdown, CountUp, Reveals } from "./effects";
+import { Countdown, CountUp, Reveals, ScrollFilm } from "./effects";
 
 const GRAINS = Array.from({ length: 18 }, (_, i) => i); // decorative floating grains in the hero
 const NUMBERS = [1400, 4800, 900, 6];
@@ -87,6 +87,17 @@ export default function SitePage() {
           ))}
         </div>
 
+        {/* INSIDE THE PACK: scroll-scrubbed film from ASSESTS/millet-mama-inside-pack-frames */}
+        <section className="mm-inside" aria-labelledby="mm-inside-h">
+          <h2 id="mm-inside-h" className="mm-inside-h">{C.inside[0]}</h2>
+          <ScrollFilm
+            count={136}
+            base="/brand/inside/f"
+            captions={C.inside.slice(1)}
+            label="Short film: a pack of Ragi Chips opens into a village where millet characters cook, and they cheer over a crunchy chip"
+          />
+        </section>
+
         {/* SHELF */}
         <section className="mm-section" id="shelf">
           <div className="mm-wrap">
@@ -162,11 +173,11 @@ export default function SitePage() {
         {/* GIFT */}
         <section className="mm-gift" id="gift">
           <div className="mm-kites" aria-hidden>{[0, 1, 2, 3].map((i) => <span key={i} className="mm-kite" style={{ "--i": i } as React.CSSProperties} />)}</div>
+          <div className="mm-gift-art">
+            <Image src="/brand/gift.webp" alt="Grandma with a big bowl of millet namkeen and Millet Mama packs" fill sizes="100vw" className="mm-gift-img" />
+          </div>
           <div className="mm-wrap mm-gift-grid">
-            <div className="mm-gift-art" data-reveal>
-              <Image src="/brand/logo.png" alt="Millet Mama logo: a smiling grandma with a millet stalk" width={420} height={420} className="mm-gift-logo" />
-            </div>
-            <div>
+            <div className="mm-gift-copy">
               <h2 className="mm-h2" data-reveal>{C.gift[0]}</h2>
               <p className="mm-sub" data-reveal>{C.gift[1]}</p>
               <a href="#shelf" className="mm-btn" data-reveal>{C.gift[2]}</a>

@@ -9,6 +9,13 @@ export const SITE_COPY = {
     "Meet the millets",
   ],
   ribbon: ["crunchy", "tiffin-ready", "no maida", "grandma-approved", "desk snack", "honest ingredients", "made in Pune"],
+  inside: [
+    "Inside the pack",
+    "Open a pack of Ragi Chips.",
+    "Step into the millet village, where the grains do the cooking.",
+    "Ragi, jowar, bajra and foxtail roll, spice and cook every batch.",
+    "Out comes one crunchy chip, and the whole gang cheers.",
+  ],
   shelf: ["The snack shelf", "Eight snacks, four millets, zero maida. Pick a pack for the desk drawer or the tiffin box."],
   millets: [
     "Meet the millets",
