@@ -6,7 +6,7 @@ const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin"], weight: ["
 const dm = DM_Sans({ variable: "--font-dm", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://millet-mama-autopilot.vercel.app"),
+  metadataBase: new URL("https://millet.rishi-poddar.site"),
   title: { default: "Millet Mama: crunchy millet snacks from Pune", template: "%s | Millet Mama" },
   description: "Ragi chips, jowar puffs, bajra cookies and more. Millet snacks with no maida, tiffin-ready, from Rs 89.",
   keywords: ["millet snacks", "ragi chips", "jowar puffs", "bajra cookies", "foxtail millet", "no maida snacks", "Pune", "Sankranti gift box"],

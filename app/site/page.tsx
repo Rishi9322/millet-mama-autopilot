@@ -10,7 +10,7 @@ import { AddToCart, CartButton, CartDrawer, NewsletterForm, Tracker } from "./sh
 
 const GRAINS = Array.from({ length: 18 }, (_, i) => i); // decorative floating grains in the hero
 const NUMBERS = [1400, 4800, 900, 6];
-const URL_ = "https://millet-mama-autopilot.vercel.app";
+const URL_ = "https://millet.rishi-poddar.site";
 
 // Structured data for search and AI answer engines, built from the same data the page shows.
 function jsonLd() {

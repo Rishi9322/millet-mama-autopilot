@@ -2,7 +2,7 @@
 
 > Millet Mama is a millet-snack brand from Pune, India: ragi chips, jowar puffs, bajra cookies, a foxtail millet breakfast mix and more, with no maida. Millet Mama is a fictional brand created for the Pilgrim AI build challenge. Nothing ships yet: the website's "Place order" button only records what a visitor wants and shows a thank-you; no payment is taken.
 
-Website: https://millet-mama-autopilot.vercel.app/site
+Website: https://millet.rishi-poddar.site/site
 
 ## Products and prices (INR)
 
@@ -24,9 +24,9 @@ Website: https://millet-mama-autopilot.vercel.app/site
 
 ## Site sections
 
-- [Snack shelf](https://millet-mama-autopilot.vercel.app/site#shelf): all eight products with prices
-- [Meet the millets](https://millet-mama-autopilot.vercel.app/site#millets)
-- [Ragi Choco Cookies launch](https://millet-mama-autopilot.vercel.app/site#launch): countdown to 15 January 2027
-- [Sankranti Gift Box](https://millet-mama-autopilot.vercel.app/site#gift)
-- [Snack letter (newsletter)](https://millet-mama-autopilot.vercel.app/site#news): one email a month
-- [FAQ](https://millet-mama-autopilot.vercel.app/site#faq)
+- [Snack shelf](https://millet.rishi-poddar.site/site#shelf): all eight products with prices
+- [Meet the millets](https://millet.rishi-poddar.site/site#millets)
+- [Ragi Choco Cookies launch](https://millet.rishi-poddar.site/site#launch): countdown to 15 January 2027
+- [Sankranti Gift Box](https://millet.rishi-poddar.site/site#gift)
+- [Snack letter (newsletter)](https://millet.rishi-poddar.site/site#news): one email a month
+- [FAQ](https://millet.rishi-poddar.site/site#faq)

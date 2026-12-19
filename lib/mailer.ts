@@ -7,7 +7,7 @@ import { subscribers } from "./schema.ts";
 const API = "https://api.resend.com";
 const BATCH = 100; // Resend's batch limit
 const FROM = () => process.env.EMAIL_FROM || "Millet Mama <hello@millet.rishi-poddar.site>";
-const SITE = () => (process.env.SITE_URL || "https://millet-mama-autopilot.vercel.app").replace(/\/$/, "");
+const SITE = () => (process.env.SITE_URL || "https://millet.rishi-poddar.site").replace(/\/$/, "");
 
 export class MailError extends Error {
   permanent: boolean;

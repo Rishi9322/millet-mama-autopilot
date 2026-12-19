@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: ["/site", "/brand/", "/llms.txt"],
       disallow: ["/$", "/create", "/queue", "/history", "/insights", "/api/"],
     },
-    sitemap: "https://millet-mama-autopilot.vercel.app/sitemap.xml",
+    sitemap: "https://millet.rishi-poddar.site/sitemap.xml",
   };
 }
