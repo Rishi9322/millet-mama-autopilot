@@ -22,7 +22,7 @@ With no `DATABASE_URL` set, the app uses PGlite, a real Postgres compiled to WAS
 3. **Discord**: create a test server, then go to channel settings > Integrations > Webhooks > New webhook > Copy URL, and set it as `DISCORD_WEBHOOK_URL`.
 4. **Postgres (Supabase)**: in your project, click Connect > Direct > Transaction pooler (port 6543), copy the URI, put your database password in it, and set it as `DATABASE_URL`. Tables, row-level security and the 30 seed topics are set up on the first request.
 5. **Vercel**: import the repo, add all the env vars above plus a random `CRON_SECRET` (and optionally `APP_PASSWORD`), then deploy.
-6. **cron-job.org**: create a job: `POST https://<your-app>.vercel.app/api/cron/publish`, every minute, with request header `x-cron-secret: <CRON_SECRET>`.
+6. **cron-job.org**: create a job for `https://<your-app>.vercel.app/api/cron/publish` (GET or POST), every minute, with request header `x-cron-secret: <CRON_SECRET>`.
 
 ## Map of the code
 

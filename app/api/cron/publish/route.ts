@@ -15,3 +15,6 @@ export async function POST(req: Request) {
   const summary = await publishDue();
   return Response.json({ ok: true, at: new Date().toISOString(), ...summary });
 }
+
+// cron-job.org (and Vercel Cron) send GET by default. The secret header is the protection, not the method.
+export const GET = POST;
