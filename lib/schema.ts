@@ -48,6 +48,7 @@ export const siteEvents = pgTable("site_events", {
 export const subscribers = pgTable("subscribers", {
   email: text("email").primaryKey(),
   source: text("source").notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }), // null until the email's confirm link is used
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

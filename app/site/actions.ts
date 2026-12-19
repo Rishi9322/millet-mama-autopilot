@@ -4,7 +4,7 @@
 // Next checks the Origin of every server-action POST (CSRF); these limits stop bulk signups and order spam.
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { sendWelcome } from "@/lib/mailer";
+import { sendConfirm } from "@/lib/mailer";
 import { getDb } from "@/lib/db";
 import { cleanEvent, placeOrder, recordEvent, subscribe } from "@/lib/site-store";
 import { ipFrom, rateLimit } from "@/lib/rate-limit";
@@ -25,8 +25,8 @@ export async function subscribeAction(_prev: FormResult, form: FormData): Promis
     const r = await subscribe(db, email, source);
     const e = cleanEvent({ name: "subscribe", label: source, session: String(form.get("session") ?? "server") });
     if (e && r === "new") await recordEvent(db, e);
-    if (r === "new") after(() => sendWelcome(email.trim().toLowerCase())); // after the response: signup never waits on email
-    return { ok: true, message: r === "new" ? "You are on the list. See you in your inbox." : "You are already on the list." };
+    if (r !== "existing") after(() => sendConfirm(email.trim().toLowerCase())); // after the response: signup never waits on email
+    return { ok: true, message: r === "existing" ? "You are already on the list." : "Almost there: check your inbox and tap the confirm link." };
   } catch (err) {
     return { ok: false, error: err instanceof Error && err.message === "invalid email" ? "Enter an email like name@example.com." : "Could not sign you up. Try again." };
   }

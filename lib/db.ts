@@ -78,6 +78,9 @@ async function setup(db: DB) {
     items JSONB NOT NULL,
     total INTEGER NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  // Double opt-in. Rows from before it existed count as confirmed (the default fills them once), new rows start null.
+  await db.execute(sql`ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ DEFAULT now()`);
+  await db.execute(sql`ALTER TABLE subscribers ALTER COLUMN confirmed_at DROP DEFAULT`);
   // On Supabase, public tables are also reachable through its auto-generated REST API with the public key.
   // RLS with no policies shuts that door; the app connects as the table owner, which RLS does not restrict.
   for (const t of ["topics", "posts", "publish_log", "site_events", "subscribers", "orders"])await db.execute(sql.raw(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`));
