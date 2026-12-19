@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPost, isBlocked } from "./guardrails.ts";
+import { checkPost, isBlocked, autoApproval } from "./guardrails.ts";
 
 const rules = (r: ReturnType<typeof checkPost>) => r.map((v) => `${v.severity}:${v.rule}`);
 const ok = "Desk slump at 4pm? Grab a pack of crunchy Ragi Chips. Honest ingredients, no maida. Rs 99 this week!";
@@ -102,4 +102,17 @@ test("discord over 2000 chars is blocked", () => {
 test("isBlocked ignores warnings", () => {
   assert.equal(isBlocked([{ rule: "sugar_free", severity: "warn", message: "" }]), false);
   assert.equal(isBlocked([{ rule: "health_claim", severity: "block", message: "" }]), true);
+});
+
+test("auto-approve: only Millet 101 with a fully clean checklist; only Telegram and Discord are auto-scheduled", () => {
+  const warn = [{ rule: "x", severity: "warn" as const, message: "m" }];
+  assert.equal(autoApproval("Millet 101", "telegram", []), "scheduled");
+  assert.equal(autoApproval("Millet 101", "discord", []), "scheduled");
+  assert.equal(autoApproval("Millet 101", "email_draft", []), "approved"); // the whole list gets it: a human presses send
+  assert.equal(autoApproval("Millet 101", "instagram_draft", []), "approved");
+  assert.equal(autoApproval("Millet 101", "telegram", warn), null); // even a warning needs a human
+  assert.equal(autoApproval("Snack moments", "telegram", []), null);
+  process.env.AUTO_APPROVE = "off";
+  assert.equal(autoApproval("Millet 101", "telegram", []), null);
+  delete process.env.AUTO_APPROVE;
 });

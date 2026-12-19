@@ -7,10 +7,10 @@ import { getDb } from "@/lib/db";
 import { requireDashboard } from "@/app/guard";
 import { posts, topics } from "@/lib/schema";
 import { generatePost } from "@/lib/generate";
-import { checkPost, isBlocked } from "@/lib/guardrails";
+import { autoApproval, checkPost, isBlocked } from "@/lib/guardrails";
 import { publishDue } from "@/lib/publish";
 import { CHANNELS, PILLARS, isLive, type Channel } from "@/lib/brand";
-import { parseIST } from "@/lib/time";
+import { nextSlotIST, parseIST } from "@/lib/time";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const done = () => revalidatePath("/", "layout");
@@ -51,14 +51,18 @@ export async function generateAction(form: FormData) {
 
   const results = await Promise.allSettled(channels.map((c) => generateChecked(c, topic)));
   const errors: string[] = [];
+  let auto = 0;
+  const slot = nextSlotIST(new Date());
   for (const [i, r] of results.entries()) {
     if (r.status === "rejected") { errors.push(`${channels[i]}: ${(r.reason as Error).message}`); continue; }
     const id = crypto.randomUUID();
-    await db.insert(posts).values({ id, topicId, channel: channels[i], body: r.value, idempotencyKey: `${id}:${channels[i]}` });
+    const status = autoApproval(topic.pillar, channels[i], checkPost({ channel: channels[i], body: r.value, sku: topic.productSku })) ?? "draft";
+    if (status !== "draft") auto++;
+    await db.insert(posts).values({ id, topicId, channel: channels[i], body: r.value, status, scheduledAt: status === "scheduled" ? slot : null, idempotencyKey: `${id}:${channels[i]}` });
   }
   await db.update(topics).set({ status: "used" }).where(eq(topics.id, topicId));
   done();
-  redirect(`/create?topic=${topicId}` + (errors.length ? "&error=" + encodeURIComponent(errors.join(" | ")) : ""));
+  redirect(`/create?topic=${topicId}` + (auto ? `&auto=${auto}` : "") + (errors.length ? "&error=" + encodeURIComponent(errors.join(" | ")) : ""));
 }
 
 export async function saveBodyAction(form: FormData) {

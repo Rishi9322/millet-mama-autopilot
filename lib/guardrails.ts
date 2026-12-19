@@ -115,3 +115,13 @@ export function checkPost({ channel, body, sku }: { channel: Channel; body: stri
 }
 
 export const isBlocked = (v: Violation[]) => v.some((x) => x.severity === "block");
+
+/**
+ * Auto-approve: low-risk Millet 101 posts with a fully clean checklist (no blocks, no warnings) skip the
+ * approve click. Telegram and Discord are also scheduled; email goes to the whole list, so a human still
+ * schedules it. AUTO_APPROVE=off turns this off.
+ */
+export function autoApproval(pillar: string, channel: Channel, v: Violation[]): "scheduled" | "approved" | null {
+  if (process.env.AUTO_APPROVE === "off" || pillar !== "Millet 101" || v.length) return null;
+  return channel === "telegram" || channel === "discord" ? "scheduled" : "approved";
+}

@@ -38,3 +38,10 @@ export function monthGrid(day: string): string[] {
 /** Default for the schedule picker: 10 minutes from now, rounded up to the minute. */
 export const tenMinutesFromNow = () => new Date(Math.ceil(Date.now() / 60_000) * 60_000 + 10 * 60_000);
 export const daysAgo = (n: number) => Date.now() - n * DAY_MS;
+
+/** Next 10:00 India time at least 2 hours away: auto-approved posts leave the founder time to unschedule. */
+export function nextSlotIST(now: Date) {
+  let d = parseIST(`${istDay(now)}T10:00`);
+  while (d.getTime() < now.getTime() + 2 * 3600_000) d = new Date(d.getTime() + DAY_MS);
+  return d;
+}

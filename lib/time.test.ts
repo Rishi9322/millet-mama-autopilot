@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseIST, toISTInput, istDay, monthGrid, weekDays } from "./time.ts";
+import { parseIST, toISTInput, istDay, monthGrid, weekDays, nextSlotIST } from "./time.ts";
 
 test("a datetime-local value is read as India time and stored as UTC", () => {
   assert.equal(parseIST("2026-12-20T10:00").toISOString(), "2026-12-20T04:30:00.000Z");
@@ -23,4 +23,10 @@ test("month grid starts on Monday and covers the whole month", () => {
 
 test("week is Monday to Sunday", () => {
   assert.deepEqual(weekDays("2026-12-19"), ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]);
+});
+
+test("auto-approved posts go out at the next 10 am India time that is at least 2 hours away", () => {
+  assert.equal(toISTInput(nextSlotIST(parseIST("2026-12-20T07:00"))), "2026-12-20T10:00");
+  assert.equal(toISTInput(nextSlotIST(parseIST("2026-12-20T08:30"))), "2026-12-21T10:00");
+  assert.equal(toISTInput(nextSlotIST(parseIST("2026-12-20T23:00"))), "2026-12-21T10:00");
 });

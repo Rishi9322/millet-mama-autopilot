@@ -16,12 +16,13 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   const topic = allTopics.find((t) => t.id === topicId);
   const topicPosts = topic ? await db.select().from(posts).where(eq(posts.topicId, topic.id)).orderBy(desc(posts.createdAt)) : [];
   const error = typeof sp.error === "string" ? sp.error : null;
+  const auto = Number(sp.auto) || 0;
 
   return (
     <div className="flex flex-col gap-10">
       <section>
         <h1 className="font-display text-4xl leading-tight font-extrabold text-deep">Write posts</h1>
-        <p className="mt-1 max-w-prose text-muted">Pick a topic, choose where it goes, and the AI drafts a version for each channel. Every draft is checked against the brand rules before you can approve it.</p>
+        <p className="mt-1 max-w-prose text-muted">Pick a topic, choose where it goes, and the AI drafts a version for each channel. Every draft is checked against the brand rules before you can approve it. Millet 101 posts that pass every rule with no warnings approve themselves, and Telegram and Discord posts are scheduled for the next 10 am.</p>
 
         <form action={generateAction} className="card mt-6 grid gap-5 p-5 md:grid-cols-2 md:p-6 [&>*]:min-w-0">
           <label className="flex flex-col gap-1 text-sm font-medium">
@@ -69,12 +70,13 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
                 </label>
               ))}
             </div>
-            <p className="text-xs text-muted">Telegram and Discord publish automatically. The others come out as copy-ready drafts.</p>
+            <p className="text-xs text-muted">Telegram, Discord and the email newsletter publish automatically. Instagram and LinkedIn come out as copy-ready drafts.</p>
           </fieldset>
 
           <div className="flex items-center gap-4 md:col-span-2">
             <SubmitButton pending="Writing drafts (about 10 seconds)...">Generate drafts</SubmitButton>
             {error && <p role="alert" className="text-sm font-medium text-ragi">{error}</p>}
+            {auto > 0 && <p role="status" className="text-sm font-medium text-bajra">{auto} clean Millet 101 {auto === 1 ? "post was" : "posts were"} approved automatically. Unschedule from the Queue if you want to change anything.</p>}
           </div>
         </form>
       </section>
