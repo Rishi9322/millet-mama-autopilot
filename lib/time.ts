@@ -34,3 +34,7 @@ export function monthGrid(day: string): string[] {
   for (let d = mondayOf(first); toMs(d) <= toMs(last) || days.length % 7; d = addDays(d, 1)) days.push(d);
   return days;
 }
+
+/** Default for the schedule picker: 10 minutes from now, rounded up to the minute. */
+export const tenMinutesFromNow = () => new Date(Math.ceil(Date.now() / 60_000) * 60_000 + 10 * 60_000);
+export const daysAgo = (n: number) => Date.now() - n * DAY_MS;

@@ -1,8 +1,9 @@
+import { connection } from "next/server";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { posts, publishLog, topics } from "@/lib/schema";
 import { LIVE_CHANNELS, PILLARS } from "@/lib/brand";
-import { fmtIST } from "@/lib/time";
+import { daysAgo, fmtIST } from "@/lib/time";
 import { retryAction } from "../actions";
 import { SubmitButton } from "../client";
 import { ChannelTag, StatusBadge } from "../ui";
@@ -13,6 +14,7 @@ const telegramLink = (messageId: string | null) => {
 };
 
 export default async function HistoryPage({ searchParams }: PageProps<"/history">) {
+  await connection(); // always render per request: this data changes every minute
   const sp = await searchParams;
   const db = await getDb();
   const rows = await db.select({ post: posts, topic: topics }).from(posts)
@@ -23,7 +25,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
     .innerJoin(posts, eq(publishLog.postId, posts.id))
     .orderBy(desc(publishLog.createdAt)).limit(30);
 
-  const weekAgo = Date.now() - 7 * 86400_000;
+  const weekAgo = daysAgo(7);
   const published = rows.filter((r) => r.post.status === "published");
   const thisWeek = (c: string) => published.filter((r) => r.post.channel === c && r.post.publishedAt!.getTime() > weekAgo).length;
   const attempts = await db.select({ result: publishLog.result }).from(publishLog);

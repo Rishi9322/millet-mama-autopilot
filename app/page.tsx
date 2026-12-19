@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import Link from "next/link";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
@@ -9,6 +10,7 @@ import { CHANNEL_COLOR } from "./ui";
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default async function CalendarPage({ searchParams }: PageProps<"/">) {
+  await connection(); // always render per request: this data changes every minute
   const sp = await searchParams;
   const view = sp.view === "week" ? "week" : "month";
   const db = await getDb();

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { posts, topics } from "@/lib/schema";
@@ -7,6 +8,7 @@ import { SubmitButton } from "../client";
 import { PostCard } from "../ui";
 
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
+  await connection(); // always render per request: this data changes every minute
   const sp = await searchParams;
   const db = await getDb();
   const allTopics = await db.select().from(topics).orderBy(asc(topics.id));

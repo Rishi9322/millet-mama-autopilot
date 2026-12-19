@@ -19,7 +19,7 @@ let sent: string[] = [];
 // Fake platform: reply decides what Telegram/Discord answer.
 let reply: () => Response;
 const okTelegram = () => Response.json({ ok: true, result: { message_id: 42 } });
-globalThis.fetch = (async (url: string, init: RequestInit) => {
+globalThis.fetch = (async (url: string) => {
   sent.push(String(url));
   await new Promise((r) => setTimeout(r, 5)); // let concurrent runs overlap
   return reply();

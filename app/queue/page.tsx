@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
 import { getDb } from "@/lib/db";
@@ -6,6 +7,7 @@ import { LIVE_CHANNELS } from "@/lib/brand";
 import { PostCard } from "../ui";
 
 export default async function QueuePage({ searchParams }: PageProps<"/queue">) {
+  await connection(); // always render per request: this data changes every minute
   const sp = await searchParams;
   const db = await getDb();
   const rows = await db.select({ post: posts, topic: topics }).from(posts)

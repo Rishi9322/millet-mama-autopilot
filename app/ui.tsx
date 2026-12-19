@@ -2,7 +2,7 @@
 import { CHANNEL_LABEL, isLive, type Channel } from "@/lib/brand";
 import { RULES, checkPost, isBlocked } from "@/lib/guardrails";
 import type { Post, Topic } from "@/lib/schema";
-import { fmtIST, toISTInput } from "@/lib/time";
+import { fmtIST, tenMinutesFromNow, toISTInput } from "@/lib/time";
 import { approveAction, cancelAction, regenerateAction, retryAction, saveBodyAction, scheduleAction } from "./actions";
 import { CopyButton, SubmitButton } from "./client";
 
@@ -41,8 +41,8 @@ export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
   const violations = checkPost({ channel, body: post.body, sku: topic.productSku });
   const blocked = isBlocked(violations);
   const live = isLive(channel);
-  const editable = post.status === "draft" || post.status === "approved" || post.status === "scheduled";
-  const defaultWhen = toISTInput(post.scheduledAt ?? new Date(Math.ceil(Date.now() / 60_000) * 60_000 + 10 * 60_000));
+  const editable = ["draft", "approved", "scheduled", "failed"].includes(post.status);
+  const defaultWhen = toISTInput(post.scheduledAt ?? tenMinutesFromNow());
 
   return (
     <article className="flex flex-col gap-4 rounded-lg border border-line bg-white p-5">
