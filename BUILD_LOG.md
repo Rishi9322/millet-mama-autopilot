@@ -1,0 +1,100 @@
+# BUILD_LOG: Millet Mama Marketing Autopilot
+
+## The problem, in my words
+
+Priya runs a 6-person millet snack company. She is also the whole marketing team, so posting only happens when she has time, which is rarely. She doesn't need a social media suite. She needs something that turns "we should post about X" into finished, on-brand posts that **go out on their own at the right time**. It should only ask her for a few minutes of review, and it must **never** say something that could get the brand in trouble (health claims, or "sugar-free" on a jaggery cookie).
+
+I designed for her: one non-technical person checking in a few minutes a day, on a tiny budget.
+
+## How it works
+
+```
+  Founder (browser)
+      │  pick topic + channels
+      ▼
+  Next.js server actions ──► OpenRouter (gpt-4o-mini, JSON) ──► draft text
+      │                                                              │
+      │◄────────── guardrail checker (plain code) ◄──────────────────┘
+      │            blocked? one automatic AI retry with the problems listed,
+      │            then "Regenerate with fix" button, or edit by hand
+      ▼
+  Postgres  posts: draft → approved → scheduled → publishing → published | failed
+      ▲                                     │
+      │                                     │ every minute
+      │           cron-job.org ──POST /api/cron/publish (x-cron-secret)
+      │                                     ▼
+      │                         publishDue():
+      │                          1. claim: UPDATE … SET status='publishing'
+      │                             WHERE status='scheduled' AND due  (atomic)
+      │                          2. re-run guardrails (blocked → failed)
+      │                          3. send ──► Telegram Bot API sendMessage
+      │                                  ──► Discord webhook ?wait=true
+      │                          4. store message id, or retry/back off/fail
+      └──────────── publish_log (every attempt) ◄─────┘
+```
+
+Screens: **Calendar** (month and week, colour per channel), **Create** (generate, pass/fail per rule, edit, approve, schedule), **Queue** (reschedule, unschedule), **History** (published and failed posts, retry, publish log, counts per channel, failure rate, pillar mix against the plan).
+
+## Key decisions
+
+| Decision | Options I considered | Why this one |
+|---|---|---|
+| Real channels: **Telegram + Discord** | Instagram Graph API, LinkedIn, X, email | Both have official, free APIs that need no app review. Instagram needs a Business account and Facebook page linked through Meta app review, LinkedIn needs Community Management API approval, and X's free tier is write-limited and unstable. Telegram is also where a WhatsApp-style "community" audience lives. Instagram, LinkedIn and email are still generated, as copy-ready drafts clearly labelled "post by hand". |
+| Scheduling: **external cron (cron-job.org) every minute** calling a protected endpoint | Vercel Cron, a queue (QStash/Inngest), a long-running worker | Vercel Hobby cron runs at most once a day, which fails the "schedule 10 minutes out" test. A queue adds a vendor and more moving parts. A 1-minute poll of a `status + scheduled_at` index is simple, survives restarts, and posts are at most ~1 minute late. The "Publish due now" button calls the same function. |
+| Guardrails in **code**, not only in the prompt | Ask the model to self-check, or a second LLM as a judge | Prompts are suggestions. The brief says *never*. Regex rules are deterministic, testable and free. They run after generation, on every page view of a draft, before approve/schedule, and again right before sending. |
+| Approval: **every post is approved by a human** | Auto-approve low-risk pillars | With a brand-new system, I'd rather the founder sees everything for the first weeks. The guardrails make review fast: a green checklist means she only needs to read for tone. Auto-approval is listed under next steps. |
+| Model: **gpt-4o-mini via OpenRouter** | Free models, Claude/GPT-4-class models | Good at short copy and JSON mode, about $0.0008 per generation, and the paid tier avoids free-tier rate limits failing mid-review. One key, server-side only, with a spending limit. |
+| DB: **Postgres + Drizzle, 3 tables**, created with `CREATE TABLE IF NOT EXISTS` on first request | Prisma + migrations, SQLite | Small enough to read in one screen. Postgres gives the atomic `UPDATE … RETURNING` the publisher's claim relies on. Brand rules, products and pillars live in code (`lib/brand.ts`), so the rules and the prompt share one source. |
+| Local dev DB: **PGlite** (Postgres in WASM) when `DATABASE_URL` is unset | Docker Postgres | No database server on the dev machine. The same SQL runs in tests and locally, and production uses real Postgres. |
+| Auth: **optional shared password** (HTTP basic auth via `APP_PASSWORD`) | Full user accounts | One founder, one login. It protects the OpenRouter credit and the channels from strangers with the URL. The cron endpoint has its own secret, compared in constant time. |
+
+## Cases handled
+
+From the brief:
+- **Schedule +10 min, close the browser, it publishes.** The server cron does the work; the browser is not involved.
+- **Failure is visible.** Every attempt goes to `publish_log`. Failed posts show the exact error in History, in red on the calendar, and in "This week: N failed" on the calendar header, with a Retry button.
+- **It retries.** Platform errors (5xx, 429, network) retry 3 times with backoff (+2 min, then +4 min). After that the post is marked `failed`.
+- **Expired or revoked token.** A 401/403/404 from Telegram or Discord is treated as permanent: the post fails at once with a plain message ("Telegram bot token is invalid or revoked") instead of retrying pointlessly or failing silently. Missing env vars fail the same way.
+- **Never posts twice.** The cron claims a post with one atomic `UPDATE posts SET status='publishing' WHERE id=? AND status='scheduled'`. Only the run that changes the row sends; overlapping runs get 0 rows and skip. A test fires 3 overlapping runs and checks exactly one send. The platform message id is stored, and `idempotency_key` (post id + channel) is unique.
+- **Brand rules.** Health/medical claims, weight loss, "sugar-free" on jaggery/cane-sugar products (and a warning when it appears anywhere else), banned words, more than 2 emojis, more than 5 hashtags, ALL CAPS, competitor names, customer reviews/names, and "baked not fried" on non-baked products.
+- **Channel formats.** Instagram under 150 words with 3-5 hashtags, LinkedIn 120-250 words, email subject under 50 characters, Telegram 4096 and Discord 2000 character limits.
+- **Month at a glance.** Calendar month and week views, and pillar mix against the 25/25/20/15/15 targets.
+
+Cases I found that the brief doesn't mention:
+- **A cron run dies mid-send** (function timeout). The post would sit in `publishing` forever. After 10 minutes it is marked `failed` with "check the channel before retrying". I chose to *surface* it rather than auto-resend, because auto-resending risks the double post the brief warns about.
+- **A post is edited after approval.** Any edit moves it back to `draft`, so it is re-checked and re-approved. A scheduled post can't be changed into something that skips review.
+- **Guardrails changed between approval and send.** The cron re-checks; a post that now fails is marked `failed` with reason `guardrail_blocked`, and nothing is sent.
+- **"A tasty treat" vs "treats diabetes".** The checker blocks the verb ("can treat", "treating", "treatment") but allows the snack word "treat", so normal food copy isn't flagged.
+- **Product named in the text but not linked.** "The Sankranti Gift Box is sugar-free" is blocked even if no product was picked, because the checker also looks for product names in the text.
+- **Ragi Choco Cookies aren't on sale until 15 January.** The product facts given to the AI say "launching 15 January (not on sale yet)".
+- **Timezone.** The DB stores UTC; every screen and the date picker use India time (`Asia/Kolkata`). Calendar days are bucketed by India date, so a 1 am IST post doesn't land on the previous day. This is covered by tests.
+- **Discord @everyone.** The webhook sends `allowed_mentions: { parse: [] }`, so AI text can never ping the whole server.
+- **Telegram link previews** are turned off so posts stay clean.
+- **Bad AI output** (not JSON, empty body) shows a readable error on the Create page instead of crashing. If one channel fails, the others are still saved.
+
+## What didn't work, and where I corrected the AI
+
+- **PGlite crashed under Turbopack** with a confusing "path must be a string… received URL" error: bundling broke its WASM file lookup. Fixed with `serverExternalPackages: ["@electric-sql/pglite"]`.
+- **Next.js 16 Cache Components** threw "used `Date.now()` while prerendering" on the dashboard. The scaffold turns this mode on by default. Fixed with `await connection()` at the top of each page, since every page shows live data.
+- **The React purity lint rule** rejected `Date.now()` inside components. I moved clock reads into named helpers in `lib/time.ts` (`tenMinutesFromNow`, `daysAgo`).
+- **The first idea for health claims blocked the word "treat"**, which would have flagged "a tasty treat". I narrowed it to verb forms and wrote a test for the false positive.
+- **Retry design.** The first idea was "retry 3 times on any error". I split errors into permanent (bad token, deleted webhook, 400) and temporary ones, because retrying a revoked token three times only delays the founder finding out.
+- **The prompt alone wasn't trusted.** Even with rules in the prompt, a model may write "helps with digestion" or "guilt-free". Generation auto-retries once with the violations listed. If it still fails, the post stays a flagged draft and can't be approved.
+
+## What's missing or fragile, and what I'd do next
+
+- **No real engagement numbers.** Telegram channel stats and Discord webhooks don't give post-level metrics to a bot. The History page says this plainly. Next: Instagram/LinkedIn insights once API access is approved.
+- **Instagram/LinkedIn/email are drafts only.** Next: Instagram Graph API publishing (needs a Business account and Meta app review), LinkedIn Community Management API, and Brevo or Resend for the newsletter.
+- **Backoff reuses `scheduled_at`.** On retry the post's time moves forward 2 or 4 minutes, and the original time stays visible in the publish log. A separate `next_attempt_at` column would be cleaner.
+- **Cron granularity is about 1 minute,** and it depends on cron-job.org being up. A second free pinger (or Vercel Cron as a daily safety net) would add redundancy; the claim makes double-firing safe.
+- **No images.** The part-time designer is the real bottleneck. Next: generate an image brief per post, or simple branded text cards.
+- **Auto-approve.** Let low-risk pillars (Millet 101) with an all-green checklist go out without a click, and send a daily digest to the founder.
+- **The keyword checker can be fooled by creative spelling.** An LLM second opinion that can only *add* warnings (never clear a block) would catch more.
+
+## Running cost
+
+| Item | Cost |
+|---|---|
+| OpenRouter gpt-4o-mini | ~900 input + ~250 output tokens per post, about **$0.0003-0.0008 per generation**. At 5 channels × 7 topics a week, plus retries, that's **under $0.15 a month** (~Rs 13). |
+| Vercel Hobby, Neon free, cron-job.org, Telegram Bot API, Discord webhooks | **Rs 0** |
+| **Total** | **Well under Rs 50 a month**, against a Rs 5,000 budget |

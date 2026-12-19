@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Millet Mama Marketing Autopilot
 
-## Getting Started
+The founder picks a topic. AI writes a version for each channel, and code checks every draft against the brand rules. She approves and picks a time, and a cron job publishes to **Telegram** and **Discord** at that time, even with the browser closed. Instagram, LinkedIn and email versions are generated as copy-ready drafts.
 
-First, run the development server:
+Design notes, decisions and trade-offs are in [BUILD_LOG.md](BUILD_LOG.md).
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in what you have
+npm run dev                  # http://localhost:3000
+npm test                     # guardrails, publisher, timezone, generation parsing
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no `DATABASE_URL` set, the app uses PGlite, a real Postgres compiled to WASM that runs inside the Node process and stores data in `./.pglite`. You don't need a database server to try it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Set up the real channels (about 15 minutes)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **OpenRouter**: add $2 credit, create a key with a spending limit, and set it as `OPENROUTER_API_KEY`.
+2. **Telegram**: in Telegram, open @BotFather and send `/newbot` to get `TELEGRAM_BOT_TOKEN`. Create a public test channel, add the bot as an admin with permission to post, and set `TELEGRAM_CHAT_ID=@your_channel_name`.
+3. **Discord**: create a test server, then go to channel settings > Integrations > Webhooks > New webhook > Copy URL, and set it as `DISCORD_WEBHOOK_URL`.
+4. **Postgres**: create a free Neon (or Supabase) database and set `DATABASE_URL`. Tables and the 30 seed topics are created on the first request.
+5. **Vercel**: import the repo, add all the env vars above plus a random `CRON_SECRET` (and optionally `APP_PASSWORD`), then deploy.
+6. **cron-job.org**: create a job: `POST https://<your-app>.vercel.app/api/cron/publish`, every minute, with request header `x-cron-secret: <CRON_SECRET>`.
 
-## Learn More
+## Map of the code
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| File | What it does |
+|---|---|
+| `lib/brand.ts` | Products, pillars, channels and seed topics (from `data/`) |
+| `lib/guardrails.ts` | Deterministic brand-rule checker (never trusts the AI) |
+| `lib/generate.ts` | OpenRouter call, prompt, JSON parsing |
+| `lib/publish.ts` | Cron worker: claim, re-check, send, retry, log |
+| `lib/db.ts`, `lib/schema.ts` | Postgres connection, 3 tables, seeding |
+| `lib/time.ts` | UTC in the DB, India time on screen |
+| `app/actions.ts` | Every button's server-side action |
+| `app/api/cron/publish/route.ts` | The endpoint cron-job.org calls |
+| `app/page.tsx`, `create/`, `queue/`, `history/` | The four screens |
+| `proxy.ts` | Optional password for the whole UI |
