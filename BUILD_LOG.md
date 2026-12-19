@@ -83,6 +83,8 @@ Cases I found that the brief doesn't mention:
 
 - **Switched AI provider mid-build.** I started on OpenRouter (gpt-4o-mini), then moved to Google Gemini to use the free tier. My first choice, `gemini-2.5-flash`, returned "no longer available to new users", so I moved to the 3.5 generation, cheapest model first. Only `lib/generate.ts` changed; the prompt, the JSON parsing and the guardrails stayed the same. In a live run (weekend combo topic, jaggery cookies), Telegram, LinkedIn and email drafts all passed every brand rule on the first try, about 1.4 seconds each. The email draft ended with hashtags, so I added "No hashtags" to the email instructions.
 
+- **The calendar crashed only in production.** The month query filters on `coalesce(published_at, scheduled_at)`, a raw SQL expression with no column type. PGlite (local and tests) accepted a JavaScript `Date` there, but the real `postgres` driver on Vercel rejected it ("argument must be of type string… received Date"). I found it in Vercel's runtime logs. The fix passes ISO strings with an explicit `::timestamptz` cast. Lesson: the local database isn't a perfect stand-in, so I re-ran the query against Supabase with the production driver before redeploying.
+
 ## What's missing or fragile, and what I'd do next
 
 - **No real engagement numbers.** Telegram channel stats and Discord webhooks don't give post-level metrics to a bot. The History page says this plainly. Next: Instagram/LinkedIn insights once API access is approved.

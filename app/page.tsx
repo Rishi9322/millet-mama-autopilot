@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import Link from "next/link";
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { posts, topics } from "@/lib/schema";
 import { CHANNEL_LABEL, LIVE_CHANNELS, type Channel } from "@/lib/brand";
@@ -19,10 +19,13 @@ export default async function CalendarPage({ searchParams }: PageProps<"/">) {
   const days = view === "week" ? weekDays(anchor) : monthGrid(anchor);
 
   // A post sits on the day it was published, or the day it is scheduled for.
-  const when = sql<Date>`coalesce(${posts.publishedAt}, ${posts.scheduledAt})`;
+  // Raw SQL has no column type, so pass ISO strings with an explicit cast (the postgres driver rejects a bare Date here).
+  const when = sql`coalesce(${posts.publishedAt}, ${posts.scheduledAt})`;
+  const from = parseIST(`${days[0]}T00:00`).toISOString();
+  const to = parseIST(`${addDays(days.at(-1)!, 1)}T00:00`).toISOString();
   const rows = await db.select({ post: posts, topic: topics }).from(posts)
     .innerJoin(topics, eq(posts.topicId, topics.id))
-    .where(and(gte(when, parseIST(`${days[0]}T00:00`)), lt(when, parseIST(`${addDays(days.at(-1)!, 1)}T00:00`))));
+    .where(and(sql`${when} >= ${from}::timestamptz`, sql`${when} < ${to}::timestamptz`));
   const at = (p: typeof posts.$inferSelect) => (p.publishedAt ?? p.scheduledAt)!;
   const byDay = Map.groupBy(rows.sort((a, b) => at(a.post).getTime() - at(b.post).getTime()), (r) => istDay(at(r.post)));
 
