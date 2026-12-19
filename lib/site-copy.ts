@@ -1,0 +1,57 @@
+// Words on the brand site (/site). Kept here so a test can run every line through the brand guardrails.
+import { PRODUCTS } from "./brand.ts";
+
+export const SITE_COPY = {
+  hero: [
+    "Crunchy millet snacks, tiffin-ready.",
+    "Ragi, jowar, bajra and foxtail millet snacks from our Pune kitchen. No maida, honest ingredients, from Rs 89.",
+    "Shop the snacks",
+    "Meet the millets",
+  ],
+  ribbon: ["crunchy", "tiffin-ready", "no maida", "grandma-approved", "desk snack", "honest ingredients", "made in Pune"],
+  shelf: ["The snack shelf", "Eight snacks, four millets, zero maida. Pick a pack for the desk drawer or the tiffin box."],
+  millets: [
+    "Meet the millets",
+    "Four old grains your grandparents knew by name. Here is how to tell them apart.",
+  ],
+  numbers: ["Snack-time in numbers", "orders a month", "friends on Instagram", "in our WhatsApp community", "people in the kitchen"],
+  launch: [
+    "Ragi Choco Cookies land on 15 January",
+    "Ragi flour, dark chocolate, no maida. 150 g for Rs 199. The countdown is on.",
+    "days",
+    "hours",
+    "minutes",
+    "seconds",
+  ],
+  gift: [
+    "The Sankranti Gift Box",
+    "Six millet treats in one box, sweetened with jaggery, ready for kite day. Rs 599, and stock is limited.",
+    "Shop the gift box",
+  ],
+  community: [
+    "Offers land on Telegram first",
+    "Restocks, combos and launch days go out on our Telegram channel and Discord server before anywhere else.",
+  ],
+  footer: ["Made with millets in Pune.", "Millet Mama is a fictional brand created for the Pilgrim AI build challenge."],
+};
+
+export const MILLETS = [
+  { name: "Ragi", other: "finger millet", colour: "#9b3b22", fact: "Small reddish-brown grains, ground into the flour behind our chips and cookies." },
+  { name: "Jowar", other: "sorghum", colour: "#e9c46a", fact: "Pale, round grains that puff up light. That is the crunch in our masala puffs." },
+  { name: "Bajra", other: "pearl millet", colour: "#7d8b5a", fact: "Grey-green grains with a nutty taste. Winter food in many Indian homes." },
+  { name: "Foxtail", other: "kangni", colour: "#f2b33d", fact: "Tiny golden grains that cook fast. Our breakfast mix is ready in 5 minutes." },
+];
+
+// Facts are from data/products.csv; display extras (pouch colour, short label) are ours.
+const EXTRA: Record<string, { label: string; colour: string; ink: string; blurb: string; tags: string[] }> = {
+  "MM-RCH-01": { label: "Ragi Chips", colour: "#c8552b", ink: "#fff6e8", blurb: "Thin, salty and crunchy. The desk drawer classic.", tags: ["Baked not fried", "No maida", "5 g protein a pack"] },
+  "MM-JPF-02": { label: "Jowar Puffs", colour: "#2f7d3b", ink: "#fff6e8", blurb: "Light puffs with a mild masala kick.", tags: ["Puffed not fried", "Mild spice"] },
+  "MM-BCK-03": { label: "Bajra Cookies", colour: "#efe0b8", ink: "#1f4d2b", blurb: "Crumbly, nutty and very chai-friendly.", tags: ["Sweetened with jaggery", "No refined sugar"] },
+  "MM-FMX-04": { label: "Breakfast Mix", colour: "#e9a93a", ink: "#3b2410", blurb: "Add milk or curd and breakfast is sorted.", tags: ["Ready in 5 minutes", "Foxtail millet"] },
+  "MM-RCC-05": { label: "Choco Cookies", colour: "#4a2418", ink: "#ffd9a8", blurb: "Ragi flour meets dark chocolate.", tags: ["Launching 15 Jan", "Sweetened with cane sugar", "No maida"] },
+  "MM-MXN-06": { label: "Namkeen Mix", colour: "#e07a2c", ink: "#fff6e8", blurb: "Roasted crunch in tiffin-size packs.", tags: ["Roasted", "Tiffin-size packs inside"] },
+  "MM-KDS-07": { label: "Tiffin Pack", colour: "#8dbf4e", ink: "#1f3d16", blurb: "Five mini packs of chips and puffs for school days.", tags: ["5 x 25 g", "Tiffin-ready"] },
+  "MM-GFT-08": { label: "Gift Box", colour: "#9b2d3a", ink: "#ffe3a3", blurb: "Six millet treats for Makar Sankranti.", tags: ["Seasonal", "Sweetened with jaggery", "Limited stock"] },
+};
+
+export const siteProducts = () => PRODUCTS.map((p) => ({ ...p, ...EXTRA[p.sku] }));

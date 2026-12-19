@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 import { posts, topics } from "@/lib/schema";
 import { CHANNEL_LABEL, LIVE_CHANNELS, type Channel } from "@/lib/brand";
 import { addDays, istDay, istTime, monthGrid, parseIST, weekDays } from "@/lib/time";
-import { CHANNEL_COLOR } from "./ui";
+import { CHANNEL_COLOR } from "@/app/ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 

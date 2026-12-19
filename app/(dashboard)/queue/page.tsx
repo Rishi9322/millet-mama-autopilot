@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { posts, topics } from "@/lib/schema";
 import { LIVE_CHANNELS } from "@/lib/brand";
-import { PostCard } from "../ui";
+import { PostCard } from "@/app/ui";
 
 export default async function QueuePage({ searchParams }: PageProps<"/queue">) {
   await connection(); // always render per request: this data changes every minute

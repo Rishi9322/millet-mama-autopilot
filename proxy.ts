@@ -1,5 +1,6 @@
 // Optional shared password for the whole UI (HTTP basic auth, any username).
-// Off when APP_PASSWORD is unset. The cron endpoint has its own secret, so it is excluded.
+// Off when APP_PASSWORD is unset. The cron endpoint has its own secret, so it is excluded;
+// the public brand site (/site) and its images (/brand) are excluded too.
 import { NextResponse, type NextRequest } from "next/server";
 
 export function proxy(req: NextRequest) {
@@ -11,4 +12,4 @@ export function proxy(req: NextRequest) {
   return new NextResponse("Login required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Millet Mama Autopilot"' } });
 }
 
-export const config = { matcher: ["/((?!api/cron|_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!api/cron|site|brand/|_next/static|_next/image|favicon.ico).*)"] };

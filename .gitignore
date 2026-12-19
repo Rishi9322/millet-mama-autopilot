@@ -61,3 +61,6 @@ next-env.d.ts
 # OS junk
 Thumbs.db
 Desktop.ini
+
+.vercel
+.env*

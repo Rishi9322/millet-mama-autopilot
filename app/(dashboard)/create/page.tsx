@@ -3,9 +3,9 @@ import { asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { posts, topics } from "@/lib/schema";
 import { CHANNELS, CHANNEL_LABEL, PILLARS, PRODUCTS, LIVE_CHANNELS } from "@/lib/brand";
-import { generateAction } from "../actions";
-import { SubmitButton } from "../client";
-import { PostCard } from "../ui";
+import { generateAction } from "@/app/actions";
+import { SubmitButton } from "@/app/client";
+import { PostCard } from "@/app/ui";
 
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
   await connection(); // always render per request: this data changes every minute

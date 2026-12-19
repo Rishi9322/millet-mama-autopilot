@@ -4,9 +4,9 @@ import { getDb } from "@/lib/db";
 import { posts, publishLog, topics } from "@/lib/schema";
 import { LIVE_CHANNELS, PILLARS } from "@/lib/brand";
 import { daysAgo, fmtIST } from "@/lib/time";
-import { retryAction } from "../actions";
-import { SubmitButton } from "../client";
-import { ChannelTag, StatusBadge } from "../ui";
+import { retryAction } from "@/app/actions";
+import { SubmitButton } from "@/app/client";
+import { ChannelTag, StatusBadge } from "@/app/ui";
 
 const telegramLink = (messageId: string | null) => {
   const chat = process.env.TELEGRAM_CHAT_ID ?? "";
