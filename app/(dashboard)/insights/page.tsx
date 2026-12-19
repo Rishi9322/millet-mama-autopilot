@@ -1,9 +1,9 @@
 import { connection } from "next/server";
-import { count, desc } from "drizzle-orm";
+import { count, desc, isNotNull } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { subscribers } from "@/lib/schema";
-import { productBySku } from "@/lib/brand";
-import { siteStats, topWanted, type EventName } from "@/lib/site-store";
+import { CHANNEL_LABEL, productBySku, type Channel } from "@/lib/brand";
+import { postStats, siteStats, topWanted, type EventName } from "@/lib/site-store";
 import { daysAgo, fmtIST } from "@/lib/time";
 
 // Brand-site funnel: each step counts distinct browser sessions (first-party, no cookies).
@@ -23,11 +23,13 @@ export default async function InsightsPage() {
   await connection();
   const db = await getDb();
   const since = new Date(daysAgo(7));
-  const [s, wanted, [{ total }], latest] = await Promise.all([
+  const [s, wanted, [{ total }], [{ confirmed }], latest, fromPosts] = await Promise.all([
     siteStats(db, since),
     topWanted(db, since),
     db.select({ total: count() }).from(subscribers),
+    db.select({ confirmed: count() }).from(subscribers).where(isNotNull(subscribers.confirmedAt)),
     db.select().from(subscribers).orderBy(desc(subscribers.createdAt)).limit(10),
+    postStats(db, since),
   ]);
   const visitors = s.visitors.page_view ?? 0;
   const pct = (n: number) => (visitors ? Math.round((100 * n) / visitors) : 0);
@@ -43,7 +45,7 @@ export default async function InsightsPage() {
         {[
           ["Visitors", visitors, "browser sessions"],
           ["Order wishes", s.orders, `worth Rs ${s.revenue.toLocaleString("en-IN")}`],
-          ["New subscribers", s.subscribers, `${total} on the list in total`],
+          ["New subscribers", s.subscribers, `${confirmed} confirmed, ${total - confirmed} waiting to confirm`],
           ["Add-to-cart rate", `${pct(s.visitors.add_to_cart ?? 0)}%`, "of visitors"],
         ].map(([label, value, note]) => (
           <div key={label as string} className="card p-4">
@@ -69,6 +71,24 @@ export default async function InsightsPage() {
         </ol>
       </section>
 
+      <section>
+        <h2 className="font-display text-2xl font-extrabold text-deep">Posts that brought visitors</h2>
+        <p className="text-sm text-muted">Every Telegram, Discord and email post links to the shop with its own tag. Counts are browser sessions that arrived from that link.</p>
+        {fromPosts.length ? (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-muted"><th className="py-1 font-normal">Post</th><th className="py-1 font-normal">Channel</th><th className="py-1 text-right font-normal">Visitors</th><th className="py-1 text-right font-normal">Added to cart</th><th className="py-1 text-right font-normal">Order wishes</th><th className="py-1 text-right font-normal">Signups</th></tr></thead>
+              <tbody>{fromPosts.map((r) => (
+                <tr key={r.postId} className="border-t border-line">
+                  <td className="py-1.5 pr-3">{r.title}</td><td className="py-1.5 pr-3">{CHANNEL_LABEL[r.channel as Channel] ?? r.channel}</td>
+                  <td className="py-1.5 text-right font-medium">{r.visitors}</td><td className="py-1.5 text-right">{r.carts}</td><td className="py-1.5 text-right">{r.orders}</td><td className="py-1.5 text-right">{r.signups}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p className="mt-3 text-sm text-muted">No visits from post links yet. They appear here after the next post goes out.</p>}
+      </section>
+
       <div className="grid gap-8 lg:grid-cols-2">
         <section>
           <h2 className="font-display text-2xl font-extrabold text-deep">Most wanted</h2>
@@ -84,8 +104,8 @@ export default async function InsightsPage() {
           <h2 className="font-display text-2xl font-extrabold text-deep">Newest subscribers</h2>
           {latest.length ? (
             <table className="mt-3 w-full text-sm">
-              <thead><tr className="text-left text-muted"><th className="py-1 font-normal">Email</th><th className="py-1 font-normal">From</th><th className="py-1 text-right font-normal">When (IST)</th></tr></thead>
-              <tbody>{latest.map((r) => <tr key={r.email} className="border-t border-line"><td className="py-1.5">{mask(r.email)}</td><td className="py-1.5">{r.source}</td><td className="py-1.5 text-right">{fmtIST(r.createdAt)}</td></tr>)}</tbody>
+              <thead><tr className="text-left text-muted"><th className="py-1 font-normal">Email</th><th className="py-1 font-normal">From</th><th className="py-1 font-normal">Status</th><th className="py-1 text-right font-normal">When (IST)</th></tr></thead>
+              <tbody>{latest.map((r) => <tr key={r.email} className="border-t border-line"><td className="py-1.5">{mask(r.email)}</td><td className="py-1.5">{r.source}</td><td className="py-1.5">{r.confirmedAt ? "Confirmed" : "Pending"}</td><td className="py-1.5 text-right">{fmtIST(r.createdAt)}</td></tr>)}</tbody>
             </table>
           ) : <p className="mt-3 text-sm text-muted">No subscribers yet.</p>}
         </section>

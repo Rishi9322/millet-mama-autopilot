@@ -20,7 +20,10 @@ export function track(name: string, extra: { sku?: string; label?: string } = {}
 /** page_view once, plus cta_click for any element with data-track="label". */
 export function Tracker() {
   useEffect(() => {
-    track("page_view", { label: document.referrer ? new URL(document.referrer).hostname : "direct" });
+    // A visit from one of our posts (?src=telegram&p=<post id>) is credited to that post in Insights.
+    const q = new URLSearchParams(location.search), src = q.get("src") ?? "", p = q.get("p") ?? "";
+    const fromPost = /^[a-z]{1,12}$/.test(src) && /^[0-9a-f-]{36}$/.test(p);
+    track("page_view", { label: fromPost ? `post:${p}:${src}` : document.referrer ? new URL(document.referrer).hostname : "direct" });
     const onClick = (e: MouseEvent) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>("[data-track]");
       if (el) track("cta_click", { label: el.dataset.track });

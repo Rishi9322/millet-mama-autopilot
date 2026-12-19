@@ -1,6 +1,6 @@
 // Brand-site data: first-party event tracking, newsletter and order requests.
 // Everything the browser sends is untrusted: names are allow-listed, prices come from the catalogue.
-import { sql, gte, count, sum } from "drizzle-orm";
+import { sql, gte, count, sum, and, eq, isNull } from "drizzle-orm";
 import { productBySku } from "./brand.ts";
 import { siteEvents, subscribers, orders } from "./schema.ts";
 import type { DB } from "./db.ts";
@@ -38,12 +38,24 @@ export async function recordEvent(db: DB, e: SiteEvent) {
   await db.insert(siteEvents).values(e);
 }
 
-/** Adds an email to the newsletter. "existing" when already subscribed (not an error, nothing leaks). */
-export async function subscribe(db: DB, rawEmail: string, source: string): Promise<"new" | "existing"> {
+/**
+ * Adds an email to the newsletter, unconfirmed until its confirm link is used (double opt-in).
+ * "new" and "pending" both mean: send the confirm email. Nothing about the address leaks to the browser.
+ */
+export async function subscribe(db: DB, rawEmail: string, source: string): Promise<"new" | "pending" | "existing"> {
   const email = rawEmail.trim().toLowerCase();
   if (!validEmail(email)) throw new Error("invalid email");
   const rows = await db.insert(subscribers).values({ email, source: source.slice(0, 20) }).onConflictDoNothing().returning();
-  return rows.length ? "new" : "existing";
+  if (rows.length) return "new";
+  const [row] = await db.select({ confirmedAt: subscribers.confirmedAt }).from(subscribers).where(eq(subscribers.email, email));
+  return row?.confirmedAt ? "existing" : "pending";
+}
+
+/** Marks an address confirmed. True only the first time. */
+export async function confirmSubscriber(db: DB, email: string) {
+  const rows = await db.update(subscribers).set({ confirmedAt: new Date() })
+    .where(and(eq(subscribers.email, email.toLowerCase()), isNull(subscribers.confirmedAt))).returning();
+  return rows.length > 0;
 }
 
 /** Stores an order wish (no email, no payment): what this session wanted and what it would have cost. */
@@ -78,4 +90,29 @@ export async function siteStats(db: DB, since: Date) {
     orders: ord.n,
     revenue: Number(ord.revenue ?? 0),
   };
+}
+
+const rowsOf = <T>(r: unknown) => ("rows" in (r as object) ? (r as { rows: T[] }).rows : r) as T[]; // pglite vs postgres.js
+
+/**
+ * Which posts brought people to the site. Every live post links to /site?src=<channel>&p=<post id>; the
+ * tracker labels that visit's page_view "post:<id>:<channel>", and the visitor's later events share its
+ * session. Joining posts drops forged ids.
+ */
+export async function postStats(db: DB, since: Date) {
+  const r = await db.execute(sql`
+    WITH arrivals AS (
+      SELECT DISTINCT session, split_part(label, ':', 2) AS post_id FROM site_events
+      WHERE name = 'page_view' AND label LIKE 'post:%' AND created_at >= ${since.toISOString()}::timestamptz)
+    SELECT a.post_id AS "postId", p.channel, t.title,
+      count(DISTINCT a.session)::int AS visitors,
+      (count(DISTINCT e.session) FILTER (WHERE e.name = 'add_to_cart'))::int AS carts,
+      (count(DISTINCT e.session) FILTER (WHERE e.name = 'order_placed'))::int AS orders,
+      (count(DISTINCT e.session) FILTER (WHERE e.name = 'subscribe'))::int AS signups
+    FROM arrivals a
+    JOIN posts p ON p.id = a.post_id
+    JOIN topics t ON t.id = p.topic_id
+    LEFT JOIN site_events e ON e.session = a.session
+    GROUP BY 1, 2, 3 ORDER BY visitors DESC, carts DESC LIMIT 20`);
+  return rowsOf<{ postId: string; channel: string; title: string; visitors: number; carts: number; orders: number; signups: number }>(r);
 }

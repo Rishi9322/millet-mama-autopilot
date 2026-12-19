@@ -15,18 +15,21 @@ const { eq } = await import("drizzle-orm");
 const db = await getDb();
 const past = new Date(Date.now() - 60_000);
 let sent: string[] = [];
+let bodies: string[] = [];
 
 // Fake platform: reply decides what Telegram/Discord answer.
 let reply: () => Response;
 const okTelegram = () => Response.json({ ok: true, result: { message_id: 42 } });
-globalThis.fetch = (async (url: string) => {
+globalThis.fetch = (async (url: string, init?: RequestInit) => {
   sent.push(String(url));
+  bodies.push(String(init?.body ?? ""));
   await new Promise((r) => setTimeout(r, 5)); // let concurrent runs overlap
   return reply();
 }) as typeof fetch;
 
 beforeEach(async () => {
   sent = [];
+  bodies = [];
   reply = okTelegram;
   await db.delete(publishLog);
   await db.delete(posts);
@@ -44,7 +47,7 @@ test("an email post is a live channel: sent to subscribers through Resend", asyn
   process.env.RESEND_API_KEY = "re_test";
   process.env.CRON_SECRET = "s";
   const { subscribers } = await import("./schema.ts");
-  await db.insert(subscribers).values({ email: "fan@example.com", source: "t" }).onConflictDoNothing();
+  await db.insert(subscribers).values({ email: "fan@example.com", source: "t", confirmedAt: new Date() }).onConflictDoNothing();
   reply = () => Response.json({ data: [{ id: "e1" }] });
   const id = await addPost({ channel: "email_draft", body: "Subject: Ragi Chips restock\n\nCrunchy Ragi Chips, Rs 99, back on the shelf." });
   await publishDue();
@@ -52,6 +55,15 @@ test("an email post is a live channel: sent to subscribers through Resend", asyn
   assert.equal(p.status, "published", p.lastError ?? "");
   assert.equal(p.externalId, "1 recipients");
   assert.deepEqual(sent, ["https://api.resend.com/emails/batch"]);
+});
+
+test("every live post carries a link to the shop that credits this post and channel", async () => {
+  process.env.SITE_URL = "https://mm.test";
+  const id = await addPost();
+  await publishDue();
+  const text = JSON.parse(bodies[0]).text as string;
+  assert.ok(text.startsWith("Crunchy Ragi Chips, Rs 99. Tiffin-ready!"));
+  assert.ok(text.endsWith(`https://mm.test/site?src=telegram&p=${id}`), text);
 });
 
 test("publishes a due post and stores the platform message id", async () => {

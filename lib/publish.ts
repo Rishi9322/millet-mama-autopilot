@@ -5,7 +5,7 @@ import { getDb } from "./db.ts";
 import { posts, publishLog, topics } from "./schema.ts";
 import { checkPost, isBlocked } from "./guardrails.ts";
 import { LIVE_CHANNELS, type Channel } from "./brand.ts";
-import { MailError, sendNewsletter } from "./mailer.ts";
+import { MailError, sendNewsletter, SITE } from "./mailer.ts";
 
 const MAX_ATTEMPTS = 3;
 const STUCK_AFTER_MS = 10 * 60_000;
@@ -47,6 +47,15 @@ async function sendDiscord(content: string): Promise<string> {
   if (res.ok && j.id) return String(j.id);
   const why = res.status === 401 || res.status === 404 ? "Discord webhook token is invalid or the webhook was deleted" : "Discord error";
   throw new PublishError(`${why} (HTTP ${res.status}: ${j.message ?? "no details"})`, permanentStatus(res.status));
+}
+
+// Every live post links to the shop with its own id, so Insights can credit visits, carts and signups to it.
+// Added at send time (after the guardrail check); left off if it would push the post past the channel's limit.
+const LIMIT: Partial<Record<Channel, number>> = { telegram: 4096, discord: 2000 };
+export function withShopLink(channel: Channel, body: string, postId: string) {
+  const src = channel === "email_draft" ? "email" : channel;
+  const out = `${body}\n\n${SITE()}/site?src=${src}&p=${postId}`;
+  return out.length <= (LIMIT[channel] ?? Infinity) ? out : body;
 }
 
 const send = (channel: Channel, body: string, postId: string) =>
@@ -99,7 +108,7 @@ async function publishOne(id: string): Promise<keyof RunSummary> {
   }
 
   try {
-    const externalId = await send(post.channel as Channel, post.body, post.id);
+    const externalId = await send(post.channel as Channel, withShopLink(post.channel as Channel, post.body, post.id), post.id);
     await db.update(posts)
       .set({ status: "published", externalId, publishedAt: new Date(), attempts: attempt, lastError: null, updatedAt: new Date() })
       .where(eq(posts.id, id));
