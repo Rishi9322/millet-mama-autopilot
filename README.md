@@ -20,7 +20,7 @@ With no `DATABASE_URL` set, the app uses PGlite, a real Postgres compiled to WAS
 1. **Gemini**: create a key in Google AI Studio and set it as `GEMINI_API_KEY`. The free tier is enough.
 2. **Telegram**: in Telegram, open @BotFather and send `/newbot` to get `TELEGRAM_BOT_TOKEN`. Create a public test channel, add the bot as an admin with permission to post, and set `TELEGRAM_CHAT_ID=@your_channel_name`.
 3. **Discord**: create a test server, then go to channel settings > Integrations > Webhooks > New webhook > Copy URL, and set it as `DISCORD_WEBHOOK_URL`.
-4. **Postgres**: create a free Neon (or Supabase) database and set `DATABASE_URL`. Tables and the 30 seed topics are created on the first request.
+4. **Postgres (Supabase)**: in your project, click Connect > Direct > Transaction pooler (port 6543), copy the URI, put your database password in it, and set it as `DATABASE_URL`. Tables, row-level security and the 30 seed topics are set up on the first request.
 5. **Vercel**: import the repo, add all the env vars above plus a random `CRON_SECRET` (and optionally `APP_PASSWORD`), then deploy.
 6. **cron-job.org**: create a job: `POST https://<your-app>.vercel.app/api/cron/publish`, every minute, with request header `x-cron-secret: <CRON_SECRET>`.
 

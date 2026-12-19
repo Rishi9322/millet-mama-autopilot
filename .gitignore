@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# secrets: every .env file (.env, .env.local, .env.unused...) except the names-only example
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -40,7 +41,20 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local
+# local dev database (PGlite) and logs
 /.pglite
+*.log
+
+# challenge download, not part of the app
 *.zip
-!.env.example
+
+# editor / AI-tool local config (can hold tokens or machine paths)
+.vscode/
+.idea/
+.mcp.json
+.claude/
+.github/modernize/
+
+# OS junk
+Thumbs.db
+Desktop.ini

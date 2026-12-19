@@ -18,7 +18,8 @@ async function connect(): Promise<DB> {
   let db: DB;
   if (process.env.DATABASE_URL) {
     // prepare:false keeps it working behind Supabase/Neon poolers
-    db = drizzle(postgres(process.env.DATABASE_URL, { prepare: false, max: 3 }), { schema });
+    // onnotice: hide harmless "already exists, skipping" notices from CREATE ... IF NOT EXISTS
+    db = drizzle(postgres(process.env.DATABASE_URL, { prepare: false, max: 3, onnotice: () => {} }), { schema });
   } else {
     // ponytail: local-dev fallback only (Postgres compiled to WASM, in-process). Production sets DATABASE_URL.
     const { PGlite } = await import("@electric-sql/pglite");
