@@ -17,9 +17,12 @@ export function getDb(): Promise<DB> {
 async function connect(): Promise<DB> {
   let db: DB;
   if (process.env.DATABASE_URL) {
-    // prepare:false keeps it working behind Supabase/Neon poolers
+    // prepare:false keeps it working behind Supabase/Neon poolers.
+    // ponytail: max must cover a page's parallel queries. Past it, postgres.js pipelines queries onto busy
+    // connections, and Supabase's transaction pooler then never answers (Insights hung with max 3 and 6
+    // queries). Ceiling: ~10 parallel queries per request; above that, batch them or use a session pooler.
     // onnotice: hide harmless "already exists, skipping" notices from CREATE ... IF NOT EXISTS
-    db = drizzle(postgres(process.env.DATABASE_URL, { prepare: false, max: 3, onnotice: () => {} }), { schema });
+    db = drizzle(postgres(process.env.DATABASE_URL, { prepare: false, max: 10, onnotice: () => {} }), { schema });
   } else {
     // ponytail: local-dev fallback only (Postgres compiled to WASM, in-process). Production sets DATABASE_URL.
     const { PGlite } = await import("@electric-sql/pglite");

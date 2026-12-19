@@ -95,6 +95,8 @@ Cases I found that the brief doesn't mention:
 - **The rate limiter imported `next/headers`,** which broke the plain Node tests. I changed it to take a `Headers` object (`ipFrom(h)`) so it is testable without Next.
 - **The first password lock-out still let a correct password through while locked.** I moved the lock check before the password check, so a guessing IP can't get lucky.
 
+- **Production hung, twice, in ways local runs couldn't show.** (1) Setup ran `ALTER TABLE` on every cold start. Each one takes an exclusive lock and queues behind any open read, so one slow request made every new instance's setup time out, cron included. Setup now checks the catalog first and skips all DDL when nothing is missing. (2) The Insights page sent 6 queries at once through a pool of 3 connections. Past the pool size, postgres.js pipelines queries onto busy connections, and Supabase's transaction pooler never answers them. I reproduced it from my machine against the real database (pool of 1: hangs; pool of 10: fine) before changing the pool to 10. PGlite in tests has no pooler, which is why the suite stayed green: a second case of "the local database isn't the real one".
+
 ## What's missing or fragile, and what I'd do next
 
 - **No real engagement numbers.** Telegram channel stats and Discord webhooks don't give post-level metrics to a bot. The History page says this plainly. Next: Instagram/LinkedIn insights once API access is approved.
