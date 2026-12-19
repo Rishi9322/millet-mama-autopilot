@@ -1,5 +1,5 @@
 // One DB connection per server process. Tables are created on first use (no migration tool:
-// 3 small tables, CREATE IF NOT EXISTS is easier to read and explain).
+// 6 small tables, CREATE IF NOT EXISTS is easier to read and explain), and only when the catalog says so.
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { sql, count } from "drizzle-orm";
@@ -30,7 +30,22 @@ async function connect(): Promise<DB> {
   return db;
 }
 
+const TABLES = ["topics", "posts", "publish_log", "site_events", "subscribers", "orders"];
+
+// ALTER TABLE takes an exclusive lock even when it changes nothing, and queues behind any open read.
+// Running it on every cold start stalled production (cron included), so check the catalog first.
+export async function upToDate(db: DB) {
+  const r = await db.execute(sql`SELECT
+    (SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity
+       AND relname IN (${sql.join(TABLES.map((t) => sql`${t}`), sql`, `)}))::int AS rls,
+    (SELECT count(*) FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'subscribers' AND column_name = 'confirmed_at')::int AS col`);
+  const [row] = ("rows" in r ? r.rows : r) as { rls: number; col: number }[]; // pglite vs postgres.js shape
+  return row.rls === TABLES.length && row.col === 1;
+}
+
 async function setup(db: DB) {
+  if (await upToDate(db)) return;
   await db.execute(sql`CREATE TABLE IF NOT EXISTS topics (
     id SERIAL PRIMARY KEY,
     title TEXT NOT NULL,
@@ -83,7 +98,7 @@ async function setup(db: DB) {
   await db.execute(sql`ALTER TABLE subscribers ALTER COLUMN confirmed_at DROP DEFAULT`);
   // On Supabase, public tables are also reachable through its auto-generated REST API with the public key.
   // RLS with no policies shuts that door; the app connects as the table owner, which RLS does not restrict.
-  for (const t of ["topics", "posts", "publish_log", "site_events", "subscribers", "orders"])await db.execute(sql.raw(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`));
+  for (const t of TABLES) await db.execute(sql.raw(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`));
 
   const [{ n }] = await db.select({ n: count() }).from(schema.topics);
   if (n === 0) {
