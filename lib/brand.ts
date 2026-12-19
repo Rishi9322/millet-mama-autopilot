@@ -34,7 +34,9 @@ export const PILLARS = [
 
 export const CHANNELS = ["telegram", "discord", "instagram_draft", "linkedin_draft", "email_draft"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const LIVE_CHANNELS: Channel[] = ["telegram", "discord"]; // the only ones we publish via API
+// Published via API by the cron. Email (id kept as "email_draft" so existing rows stay valid) goes to the
+// newsletter subscribers through Resend; Instagram and LinkedIn stay copy-ready drafts posted by hand.
+export const LIVE_CHANNELS: Channel[] = ["telegram", "discord", "email_draft"];
 export const isLive = (c: string) => (LIVE_CHANNELS as string[]).includes(c);
 
 export const CHANNEL_LABEL: Record<Channel, string> = {
@@ -42,7 +44,7 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
   discord: "Discord",
   instagram_draft: "Instagram (draft)",
   linkedin_draft: "LinkedIn (draft)",
-  email_draft: "Email (draft)",
+  email_draft: "Email newsletter",
 };
 
 // From topics.csv. The product link is our own mapping, used for product facts + guardrails.

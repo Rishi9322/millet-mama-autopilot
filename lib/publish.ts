@@ -5,6 +5,7 @@ import { getDb } from "./db.ts";
 import { posts, publishLog, topics } from "./schema.ts";
 import { checkPost, isBlocked } from "./guardrails.ts";
 import { LIVE_CHANNELS, type Channel } from "./brand.ts";
+import { MailError, sendNewsletter } from "./mailer.ts";
 
 const MAX_ATTEMPTS = 3;
 const STUCK_AFTER_MS = 10 * 60_000;
@@ -48,7 +49,8 @@ async function sendDiscord(content: string): Promise<string> {
   throw new PublishError(`${why} (HTTP ${res.status}: ${j.message ?? "no details"})`, permanentStatus(res.status));
 }
 
-const send = (channel: Channel, body: string) => (channel === "telegram" ? sendTelegram(body) : sendDiscord(body));
+const send = (channel: Channel, body: string, postId: string) =>
+  channel === "telegram" ? sendTelegram(body) : channel === "email_draft" ? sendNewsletter(postId, body) : sendDiscord(body);
 
 export type RunSummary = { published: number; retrying: number; failed: number; skipped: number };
 
@@ -97,14 +99,16 @@ async function publishOne(id: string): Promise<keyof RunSummary> {
   }
 
   try {
-    const externalId = await send(post.channel as Channel, post.body);
+    const externalId = await send(post.channel as Channel, post.body, post.id);
     await db.update(posts)
       .set({ status: "published", externalId, publishedAt: new Date(), attempts: attempt, lastError: null, updatedAt: new Date() })
       .where(eq(posts.id, id));
     await log("success");
     return "published";
   } catch (e) {
-    const err = e instanceof PublishError ? e : new PublishError(`Network error: ${(e as Error).message}`, false);
+    const err = e instanceof PublishError ? e
+      : e instanceof MailError ? new PublishError(e.message, e.permanent)
+      : new PublishError(`Network error: ${(e as Error).message}`, false);
     const giveUp = err.permanent || attempt >= MAX_ATTEMPTS;
     await db.update(posts).set({
       status: giveUp ? "failed" : "scheduled",

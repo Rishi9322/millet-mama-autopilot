@@ -40,6 +40,20 @@ async function addPost(over: Partial<typeof posts.$inferInsert> = {}) {
 }
 const get = async (id: string) => (await db.select().from(posts).where(eq(posts.id, id)))[0];
 
+test("an email post is a live channel: sent to subscribers through Resend", async () => {
+  process.env.RESEND_API_KEY = "re_test";
+  process.env.CRON_SECRET = "s";
+  const { subscribers } = await import("./schema.ts");
+  await db.insert(subscribers).values({ email: "fan@example.com", source: "t" }).onConflictDoNothing();
+  reply = () => Response.json({ data: [{ id: "e1" }] });
+  const id = await addPost({ channel: "email_draft", body: "Subject: Ragi Chips restock\n\nCrunchy Ragi Chips, Rs 99, back on the shelf." });
+  await publishDue();
+  const p = await get(id);
+  assert.equal(p.status, "published", p.lastError ?? "");
+  assert.equal(p.externalId, "1 recipients");
+  assert.deepEqual(sent, ["https://api.resend.com/emails/batch"]);
+});
+
 test("publishes a due post and stores the platform message id", async () => {
   const id = await addPost();
   await publishDue();
