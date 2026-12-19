@@ -32,6 +32,9 @@ yarn-error.log*
 
 # secrets: every .env file (.env, .env.local, .env.unused...) except the names-only example
 .env*
+.env
+.env.local
+.env.unused
 !.env.example
 
 # vercel
