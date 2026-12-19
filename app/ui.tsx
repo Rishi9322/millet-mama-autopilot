@@ -24,16 +24,16 @@ export function ChannelTag({ channel }: { channel: string }) {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  draft: "bg-stone text-muted",
+  draft: "bg-stone text-muted ring-1 ring-line",
   approved: "bg-jowar text-ink",
-  scheduled: "bg-bajra/15 text-bajra",
-  publishing: "bg-bajra/15 text-bajra",
+  scheduled: "bg-leaf/30 text-deep",
+  publishing: "bg-leaf/30 text-deep",
   published: "bg-bajra text-white",
   failed: "bg-ragi text-white",
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[status] ?? ""}`}>{status}</span>;
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_STYLE[status] ?? ""}`}>{status}</span>;
 }
 
 export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
@@ -45,7 +45,7 @@ export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
   const defaultWhen = toISTInput(post.scheduledAt ?? tenMinutesFromNow());
 
   return (
-    <article className="flex flex-col gap-4 rounded-lg border border-line bg-white p-5">
+    <article className="card flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center gap-3">
         <ChannelTag channel={channel} />
         <StatusBadge status={post.status} />
@@ -72,7 +72,7 @@ export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
           const hit = violations.filter((v) => v.rule === r.id);
           const state = hit.some((v) => v.severity === "block") ? "fail" : hit.length ? "warn" : "pass";
           return (
-            <li key={r.id} className={state === "fail" ? "text-ragi" : state === "warn" ? "text-amber-700" : "text-muted"}>
+            <li key={r.id} className={state === "fail" ? "text-ragi" : state === "warn" ? "text-saffron-ink" : "text-muted"}>
               <span aria-hidden>{state === "pass" ? "✓" : state === "warn" ? "!" : "✗"}</span> {r.label}
               <span className="sr-only">: {state}</span>
               {hit.map((v, i) => <span key={i} className="block pl-4 text-xs">{v.message}</span>)}
@@ -81,14 +81,14 @@ export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
         })}
       </ul>
 
-      <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
+      <div className="flex flex-wrap items-end gap-3 border-t-2 border-dashed border-line pt-4">
         {post.status === "draft" && blocked && (
           <>
             <form action={regenerateAction}>
               <input type="hidden" name="id" value={post.id} />
               <SubmitButton pending="Rewriting...">Regenerate with fix</SubmitButton>
             </form>
-            <p className="text-sm text-ragi">Can&apos;t be approved until every rule passes. Regenerate, or edit the text yourself.</p>
+            <p className="text-sm font-medium text-ragi">Can&apos;t be approved until every rule passes. Regenerate, or edit the text yourself.</p>
           </>
         )}
         {post.status === "draft" && !blocked && (

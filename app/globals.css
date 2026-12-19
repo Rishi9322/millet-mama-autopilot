@@ -1,18 +1,24 @@
 @import "tailwindcss";
 
+/* Dashboard tokens: the brand site's palette (app/site/site.css), tuned so every text pairing passes AA. */
 @theme {
-  --color-stone: #f2f3ee;   /* page: millet husk */
-  --color-ink: #20251b;     /* text */
-  --color-muted: #6b7062;
-  --color-line: #dcdfd3;
-  --color-bajra: #4f6b2b;   /* primary actions */
-  --color-ragi: #9c4a2f;    /* blocked / failed */
-  --color-jowar: #ede6cf;   /* today */
-  --color-telegram: #229ed9;
-  --color-discord: #5865f2;
-  --color-draft: #9a9a8e;
-  --font-display: var(--font-bricolage);
-  --font-sans: var(--font-instrument);
+  --color-stone: #fbf1de;   /* page: cream */
+  --color-ink: #2a1a10;     /* text */
+  --color-muted: #6b5644;   /* 6:1 on cream */
+  --color-line: #ecdcbc;    /* warm borders */
+  --color-bajra: #1f6b3a;   /* primary actions: forest */
+  --color-ragi: #a3321a;    /* blocked / failed */
+  --color-jowar: #fde5ae;   /* today: soft gold */
+  --color-telegram: #17739f; /* darkened so white text passes AA */
+  --color-discord: #4752c4;
+  --color-draft: #7a6753;
+  --color-deep: #12452a;
+  --color-saffron: #e0672c;   /* large text and accents only */
+  --color-saffron-ink: #b0461a; /* saffron for small text, AA on white and cream */
+  --color-gold: #f2b33d;
+  --color-leaf: #9cc46b;
+  --font-display: var(--font-baloo);
+  --font-sans: var(--font-dm);
 }
 
 body {
@@ -21,13 +27,45 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-bajra);
+  outline: 3px solid var(--color-bajra);
   outline-offset: 2px;
 }
 
 input, select, textarea {
   background: white;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
-  padding: 0.45rem 0.6rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem;
+  min-height: 44px;
+}
+input:hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var(--color-bajra) 35%, var(--color-line)); }
+select { width: 100%; }
+input[type="checkbox"] { min-height: 0; width: 1.15rem; height: 1.15rem; accent-color: var(--color-bajra); }
+
+@layer components {
+  /* Chunky pill with a solid offset shadow, like the brand site, but a smaller lift. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    min-height: 44px; padding: 0 1.15rem; border-radius: 999px;
+    font-size: 0.9rem; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 4px 0 var(--sh);
+    transition: transform 0.12s, box-shadow 0.12s, background-color 0.15s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--sh); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--sh); }
+  .btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; box-shadow: 0 4px 0 var(--sh); }
+  .btn-primary { --sh: var(--color-deep); background: var(--color-bajra); color: #fff; }
+  .btn-primary:hover { background: #237a42; }
+  .btn-quiet { --sh: var(--color-line); background: #fff; color: var(--color-deep); border: 2px solid var(--color-line); }
+  .btn-quiet:hover { background: #fffaf0; }
+  .btn-quiet[aria-current="page"] { --sh: var(--color-deep); background: var(--color-deep); border-color: var(--color-deep); color: #fff; }
+  .btn-danger { --sh: color-mix(in srgb, var(--color-ragi) 45%, #fff); background: #fff; color: var(--color-ragi); border: 2px solid color-mix(in srgb, var(--color-ragi) 45%, #fff); }
+
+  .card { background: #fff; border: 2px solid var(--color-line); border-radius: 20px; }
+  .link { font-weight: 600; color: var(--color-bajra); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--color-saffron) 70%, transparent); }
+  .link:hover { text-decoration-color: var(--color-saffron); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn:hover, .btn:active { transform: none; transition: none; }
 }

@@ -35,7 +35,7 @@ export default async function InsightsPage() {
   return (
     <div className="flex flex-col gap-10">
       <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Brand site insights</h1>
+        <h1 className="font-display text-4xl leading-tight font-extrabold text-deep">Brand site insights</h1>
         <p className="mt-1 text-sm text-muted">Last 7 days on /site. First-party tracking only: no cookies, no third-party scripts.</p>
       </div>
 
@@ -46,23 +46,23 @@ export default async function InsightsPage() {
           ["New subscribers", s.subscribers, `${total} on the list in total`],
           ["Add-to-cart rate", `${pct(s.visitors.add_to_cart ?? 0)}%`, "of visitors"],
         ].map(([label, value, note]) => (
-          <div key={label as string} className="rounded-lg border border-line bg-white p-4">
+          <div key={label as string} className="card p-4">
             <p className="text-sm font-medium">{label}</p>
-            <p className="mt-2 font-display text-3xl font-bold">{value}</p>
+            <p className="mt-2 font-display text-4xl leading-none font-extrabold text-deep">{value}</p>
             <p className="text-sm text-muted">{note}</p>
           </div>
         ))}
       </section>
 
       <section>
-        <h2 className="font-display text-xl font-bold">Funnel</h2>
-        <ol className="mt-3 flex flex-col gap-2">
+        <h2 className="font-display text-2xl font-extrabold text-deep">Funnel</h2>
+        <ol className="card mt-3 flex flex-col divide-y-2 divide-line">
           {FUNNEL.map(([name, label]) => {
             const n = s.visitors[name] ?? 0;
             return (
-              <li key={name} className="rounded-lg border border-line bg-white p-3">
+              <li key={name} className="px-4 py-3">
                 <div className="flex justify-between text-sm"><span>{label}</span><span className="font-medium">{n} <span className="text-muted">({pct(n)}%)</span></span></div>
-                <div className="mt-1.5 h-2 rounded bg-stone"><div className="h-2 rounded bg-bajra" style={{ width: `${Math.min(100, pct(n))}%` }} /></div>
+                <div className="mt-1.5 h-2.5 rounded-full bg-stone"><div className="h-2.5 rounded-full bg-bajra" style={{ width: `${Math.min(100, pct(n))}%` }} /></div>
               </li>
             );
           })}
@@ -71,7 +71,7 @@ export default async function InsightsPage() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section>
-          <h2 className="font-display text-xl font-bold">Most wanted</h2>
+          <h2 className="font-display text-2xl font-extrabold text-deep">Most wanted</h2>
           <p className="text-sm text-muted">Units in order wishes. What to make more of when shipping starts.</p>
           {wanted.length ? (
             <table className="mt-3 w-full text-sm">
@@ -81,7 +81,7 @@ export default async function InsightsPage() {
           ) : <p className="mt-3 text-sm text-muted">No order wishes yet.</p>}
         </section>
         <section>
-          <h2 className="font-display text-xl font-bold">Newest subscribers</h2>
+          <h2 className="font-display text-2xl font-extrabold text-deep">Newest subscribers</h2>
           {latest.length ? (
             <table className="mt-3 w-full text-sm">
               <thead><tr className="text-left text-muted"><th className="py-1 font-normal">Email</th><th className="py-1 font-normal">From</th><th className="py-1 text-right font-normal">When (IST)</th></tr></thead>

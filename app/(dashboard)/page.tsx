@@ -41,22 +41,22 @@ export default async function CalendarPage({ searchParams }: PageProps<"/">) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <div>
-          <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{view === "week" ? `Week of ${days[0].slice(8)} ${title}` : title}</h1>
+          <h1 className="font-display text-4xl leading-tight font-extrabold text-deep sm:text-5xl">{view === "week" ? `Week of ${days[0].slice(8)} ${title}` : title}</h1>
           {view === "month" || weekDays(today)[0] === days[0] ? (
             <p className="mt-2 text-muted">
               This week: {count("published")} published, {count("scheduled")} scheduled{count("failed") ? `, ` : ""}
-              {count("failed") > 0 && <Link href="/history" className="font-medium text-ragi underline">{count("failed")} failed</Link>}.
+              {count("failed") > 0 && <Link href="/history" className="link !text-ragi">{count("failed")} failed</Link>}.
             </p>
           ) : null}
         </div>
-        <nav className="ml-auto flex items-center gap-2 text-sm" aria-label="Calendar navigation">
-          <Link href={`/?view=${view}&d=${prev}`} className="rounded-md border border-line bg-white px-3 py-1.5 hover:bg-stone">Previous</Link>
-          <Link href={`/?view=${view}`} className="rounded-md border border-line bg-white px-3 py-1.5 hover:bg-stone">Today</Link>
-          <Link href={`/?view=${view}&d=${next}`} className="rounded-md border border-line bg-white px-3 py-1.5 hover:bg-stone">Next</Link>
-          <span className="mx-1 h-5 w-px bg-line" />
+        <nav className="ml-auto flex flex-wrap items-center gap-2 pb-1" aria-label="Calendar navigation">
+          <Link href={`/?view=${view}&d=${prev}`} className="btn btn-quiet">Previous</Link>
+          <Link href={`/?view=${view}`} className="btn btn-quiet">Today</Link>
+          <Link href={`/?view=${view}&d=${next}`} className="btn btn-quiet">Next</Link>
+          <span className="mx-1 hidden h-6 w-0.5 rounded bg-line sm:block" aria-hidden />
           {(["month", "week"] as const).map((v) => (
             <Link key={v} href={`/?view=${v}&d=${anchor}`} aria-current={v === view ? "page" : undefined}
-              className={`rounded-md px-3 py-1.5 capitalize ${v === view ? "bg-ink text-white" : "border border-line bg-white hover:bg-stone"}`}>{v}</Link>
+              className="btn btn-quiet capitalize">{v}</Link>
           ))}
         </nav>
       </div>
@@ -69,17 +69,17 @@ export default async function CalendarPage({ searchParams }: PageProps<"/">) {
       </div>
 
       <div className="overflow-x-auto">
-        <div className="grid min-w-[44rem] grid-cols-7 overflow-hidden rounded-lg border border-line bg-line gap-px">
-          {WEEKDAYS.map((w) => <div key={w} className="bg-stone px-2 py-1.5 text-xs font-medium text-muted">{w}</div>)}
+        <div className="grid min-w-[44rem] grid-cols-7 gap-0.5 overflow-hidden rounded-[20px] border-2 border-line bg-line">
+          {WEEKDAYS.map((w) => <div key={w} className="bg-stone px-2 py-2 text-xs font-bold text-muted">{w}</div>)}
           {days.map((d) => {
             const items = byDay.get(d) ?? [];
             const outside = view === "month" && !d.startsWith(month);
             return (
               <div key={d} className={`flex flex-col gap-1 p-1.5 ${view === "week" ? "min-h-64" : "min-h-28"} ${d === today ? "bg-jowar" : "bg-white"} ${outside ? "opacity-45" : ""}`}>
-                <span className={`text-xs ${d === today ? "font-bold" : "text-muted"}`}>{Number(d.slice(8))}</span>
+                <span className={`text-xs ${d === today ? "inline-flex size-6 items-center justify-center rounded-full bg-bajra font-bold text-white" : "text-muted"}`}>{Number(d.slice(8))}</span>
                 {items.map(({ post, topic }) => (
                   <Link key={post.id} href={`/create?topic=${topic.id}`} title={`${CHANNEL_LABEL[post.channel as Channel]}: ${topic.title} (${post.status})`}
-                    className={`block truncate rounded px-1.5 py-0.5 text-xs text-white ${CHANNEL_COLOR[post.channel]} ${post.status === "published" ? "" : "opacity-60"} ${post.status === "failed" ? "border-l-4 border-ragi opacity-100" : ""}`}>
+                    className={`block truncate rounded-md px-1.5 py-0.5 text-xs font-medium text-white ${CHANNEL_COLOR[post.channel]} ${post.status === "published" ? "" : "opacity-60"} ${post.status === "failed" ? "border-l-4 border-ragi opacity-100" : ""}`}>
                     {istTime(at(post))} {topic.title}
                   </Link>
                 ))}
@@ -90,7 +90,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/">) {
       </div>
 
       {rows.length === 0 && (
-        <p className="text-muted">Nothing on the calendar here yet. <Link href="/create" className="font-medium text-bajra underline">Write your first posts</Link> and schedule them.</p>
+        <p className="text-muted">Nothing on the calendar here yet. <Link href="/create" className="link">Write your first posts</Link> and schedule them.</p>
       )}
     </div>
   );

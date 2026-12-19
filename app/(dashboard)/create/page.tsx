@@ -20,10 +20,10 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   return (
     <div className="flex flex-col gap-10">
       <section>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Write posts</h1>
+        <h1 className="font-display text-4xl leading-tight font-extrabold text-deep">Write posts</h1>
         <p className="mt-1 max-w-prose text-muted">Pick a topic, choose where it goes, and the AI drafts a version for each channel. Every draft is checked against the brand rules before you can approve it.</p>
 
-        <form action={generateAction} className="mt-6 grid gap-5 rounded-lg border border-line bg-white p-5 md:grid-cols-2">
+        <form action={generateAction} className="card mt-6 grid gap-5 p-5 md:grid-cols-2 md:p-6 [&>*]:min-w-0">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Topic from the plan
             <select name="topicId" defaultValue={topic?.id ?? ""} className="font-normal">
@@ -61,9 +61,9 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
 
           <fieldset className="flex flex-col gap-2 text-sm">
             <legend className="mb-1 font-medium">Channels</legend>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <div className="flex flex-wrap gap-2">
               {CHANNELS.map((c) => (
-                <label key={c} className="flex items-center gap-2">
+                <label key={c} className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-stone/60 px-3 has-[:checked]:border-bajra has-[:checked]:bg-leaf/20">
                   <input type="checkbox" name="channels" value={c} defaultChecked={LIVE_CHANNELS.includes(c)} />
                   {CHANNEL_LABEL[c]}
                 </label>
@@ -74,7 +74,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
 
           <div className="flex items-center gap-4 md:col-span-2">
             <SubmitButton pending="Writing drafts (about 10 seconds)...">Generate drafts</SubmitButton>
-            {error && <p role="alert" className="text-sm text-ragi">{error}</p>}
+            {error && <p role="alert" className="text-sm font-medium text-ragi">{error}</p>}
           </div>
         </form>
       </section>
@@ -82,7 +82,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       {topic && (
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="font-display text-2xl font-semibold tracking-tight">{topic.title}</h2>
+            <h2 className="font-display text-2xl font-extrabold text-deep">{topic.title}</h2>
             <p className="text-sm text-muted">{topic.pillar}{topic.productSku ? `, featuring ${PRODUCTS.find((p) => p.sku === topic.productSku)?.name}` : ""}</p>
           </div>
           {topicPosts.length === 0 && <p className="text-muted">No drafts for this topic yet. Choose channels above and generate.</p>}
