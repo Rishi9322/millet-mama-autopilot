@@ -1,9 +1,12 @@
-// Millet Mama brand site: a loud, ad-style landing page. Static (no DB); the only client code is ./effects.tsx.
+// Millet Mama brand site: a loud, ad-style landing page. Static HTML; client code lives in ./effects.tsx
+// (motion) and ./shop.tsx (cart, newsletter, first-party tracking).
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { MILLETS, SITE_COPY as C, siteProducts } from "@/lib/site-copy";
+import { NOT_ON_SALE } from "@/lib/site-store";
 import { Countdown, CountUp, Reveals, ScrollFilm } from "./effects";
+import { AddToCart, CartButton, CartDrawer, NewsletterForm, Tracker } from "./shop";
 
 const GRAINS = Array.from({ length: 18 }, (_, i) => i); // decorative floating grains in the hero
 const NUMBERS = [1400, 4800, 900, 6];
@@ -19,6 +22,8 @@ function Pouch({ label, colour, ink, small }: { label: string; colour: string; i
 
 export default function SitePage() {
   const products = siteProducts();
+  const ragi = products.find((p) => p.sku === "MM-RCH-01")!;
+  const gift = products.find((p) => p.sku === "MM-GFT-08")!;
   const [h1, sub, ctaShop, ctaMillets] = C.hero;
 
   return (
@@ -26,6 +31,9 @@ export default function SitePage() {
       <a href="#shelf" className="mm-skip">Skip to the snacks</a>
       <div className="mm-progress" aria-hidden />
       <Reveals />
+      <Tracker />
+      <CartButton shopLabel={ctaShop} />
+      <CartDrawer copy={C.shop} news={{ cta: C.newsletter[2], note: C.newsletter[3] }} />
 
       <header className="mm-nav">
         <div className="mm-wrap mm-nav-row">
@@ -39,7 +47,7 @@ export default function SitePage() {
             <a href="#launch">Launch</a>
             <a href="#gift">Gift box</a>
           </nav>
-          <a href="#shelf" className="mm-btn mm-btn-sm">{ctaShop}</a>
+          <a href="#shelf" className="mm-btn mm-btn-sm" data-track="nav-shop">{ctaShop}</a>
         </div>
       </header>
 
@@ -58,8 +66,8 @@ export default function SitePage() {
               </h1>
               <p className="mm-lead mm-enter" style={{ "--d": "0.7s" } as React.CSSProperties}>{sub}</p>
               <div className="mm-actions mm-enter" style={{ "--d": "0.85s" } as React.CSSProperties}>
-                <a href="#shelf" className="mm-btn">{ctaShop}</a>
-                <a href="#millets" className="mm-btn mm-btn-ghost">{ctaMillets}</a>
+                <a href="#shelf" className="mm-btn" data-track="hero-shop">{ctaShop}</a>
+                <a href="#millets" className="mm-btn mm-btn-ghost" data-track="hero-millets">{ctaMillets}</a>
               </div>
               <ul className="mm-chips mm-enter" style={{ "--d": "1s" } as React.CSSProperties}>
                 <li>No maida</li><li>Tiffin-ready</li><li>Made in Pune</li>
@@ -95,7 +103,9 @@ export default function SitePage() {
             base="/brand/inside/f"
             captions={C.inside.slice(1)}
             label="Short film: a pack of Ragi Chips opens into a village where millet characters cook, and they cheer over a crunchy chip"
-          />
+          >
+            <AddToCart sku={ragi.sku} name={ragi.name} price={ragi.price} label={`${C.shop[0]}: Ragi Chips, Rs ${ragi.price}`} added={C.shop[1]} />
+          </ScrollFilm>
         </section>
 
         {/* SHELF */}
@@ -115,7 +125,12 @@ export default function SitePage() {
                   <h3 className="mm-card-name">{p.name.replace(/ \(.*\)$/, "")}</h3>
                   <p className="mm-card-blurb">{p.blurb}</p>
                   <ul className="mm-tags">{p.tags.map((t) => <li key={t}>{t}</li>)}</ul>
-                  <p className="mm-price">Rs {p.price}</p>
+                  <div className="mm-buy">
+                    <p className="mm-price">Rs {p.price}</p>
+                    {NOT_ON_SALE.has(p.sku)
+                      ? <a href="#launch" className="mm-btn mm-btn-ghost mm-add" data-track="shelf-remind">{C.shop[7]}</a>
+                      : <AddToCart sku={p.sku} name={p.name} price={p.price} label={C.shop[0]} added={C.shop[1]} />}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -163,6 +178,7 @@ export default function SitePage() {
               <h2 className="mm-h2 mm-on-choc" data-reveal>{C.launch[0]}</h2>
               <p className="mm-sub mm-on-choc-soft" data-reveal>{C.launch[1]}</p>
               <Countdown labels={C.launch.slice(2)} />
+              <NewsletterForm source="launch" cta={C.shop[7]} note={C.newsletter[3]} dark />
             </div>
             <div className="mm-launch-pouch" data-reveal>
               <Pouch label="Choco Cookies" colour="#4a2418" ink="#ffd9a8" />
@@ -180,7 +196,21 @@ export default function SitePage() {
             <div className="mm-gift-copy">
               <h2 className="mm-h2" data-reveal>{C.gift[0]}</h2>
               <p className="mm-sub" data-reveal>{C.gift[1]}</p>
-              <a href="#shelf" className="mm-btn" data-reveal>{C.gift[2]}</a>
+              <div data-reveal><AddToCart sku={gift.sku} name={gift.name} price={gift.price} label={`${C.gift[2]} · Rs ${gift.price}`} added={C.shop[1]} /></div>
+            </div>
+          </div>
+        </section>
+
+        {/* NEWSLETTER */}
+        <section className="mm-section mm-letter" id="news" aria-labelledby="mm-news-h">
+          <div className="mm-wrap mm-letter-box" data-reveal>
+            <div className="mm-letter-stamp" aria-hidden>
+              <Image src="/brand/logo.png" alt="" width={120} height={120} />
+            </div>
+            <div>
+              <h2 id="mm-news-h" className="mm-h2">{C.newsletter[0]}</h2>
+              <p className="mm-sub">{C.newsletter[1]}</p>
+              <NewsletterForm source="newsletter" cta={C.newsletter[2]} note={C.newsletter[3]} />
             </div>
           </div>
         </section>

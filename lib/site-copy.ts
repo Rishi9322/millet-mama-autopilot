@@ -39,6 +39,23 @@ export const SITE_COPY = {
     "Offers land on Telegram first",
     "Restocks, combos and launch days go out on our Telegram channel and Discord server before anywhere else.",
   ],
+  newsletter: [
+    "Get the snack letter",
+    "One email a month: restocks, new flavours and launch days. No spam, unsubscribe any time.",
+    "Join the snack letter",
+    "We only store your email address.",
+  ],
+  shop: [
+    "Add to cart",
+    "Added",
+    "Your cart",
+    "Place order",
+    "No payment is taken on this site.",
+    "Your cart is empty. The snack shelf is waiting.",
+    "Thanks for wanting to order!",
+    "Remind me on launch day",
+    "We are not shipping just yet. Do not worry: keep supporting us and we will come through, one day or some day. Till then, subscribe to our newsletter.",
+  ],
   footer: ["Made with millets in Pune.", "Millet Mama is a fictional brand created for the Pilgrim AI build challenge."],
 };
 

@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
 
 export const topics = pgTable("topics", {
   id: serial("id").primaryKey(),
@@ -32,6 +32,32 @@ export const publishLog = pgTable("publish_log", {
   attemptNo: integer("attempt_no").notNull(),
   result: text("result").notNull(), // success | error | blocked
   error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Brand site (/site): first-party tracking, newsletter and order requests. No third-party trackers.
+export const siteEvents = pgTable("site_events", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // see EVENTS in site-store.ts
+  sku: text("sku"),
+  label: text("label"),
+  session: text("session").notNull(), // random per-tab id, not a person
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const subscribers = pgTable("subscribers", {
+  email: text("email").primaryKey(),
+  source: text("source").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// An order wish: the shopper pressed "Place order". Nothing ships yet (fictional brand), so no email or
+// payment is taken; the row is a demand signal (what people wanted, how much) for the founder.
+export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  session: text("session").notNull(),
+  items: jsonb("items").notNull().$type<{ sku: string; qty: number; price: number }[]>(),
+  total: integer("total").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

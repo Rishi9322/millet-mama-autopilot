@@ -12,4 +12,4 @@ export function proxy(req: NextRequest) {
   return new NextResponse("Login required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Millet Mama Autopilot"' } });
 }
 
-export const config = { matcher: ["/((?!api/cron|site|brand/|_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!api/cron|api/track|site|brand/|robots.txt|sitemap.xml|llms.txt|_next/static|_next/image|favicon.ico).*)"] };

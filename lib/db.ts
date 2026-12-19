@@ -60,9 +60,27 @@ async function setup(db: DB) {
     result TEXT NOT NULL,
     error TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS site_events (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    sku TEXT,
+    label TEXT,
+    session TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS site_events_time ON site_events (created_at)`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS subscribers (
+    email TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS orders (
+    id SERIAL PRIMARY KEY,
+    session TEXT NOT NULL,
+    items JSONB NOT NULL,
+    total INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   // On Supabase, public tables are also reachable through its auto-generated REST API with the public key.
   // RLS with no policies shuts that door; the app connects as the table owner, which RLS does not restrict.
-  for (const t of ["topics", "posts", "publish_log"]) await db.execute(sql.raw(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`));
+  for (const t of ["topics", "posts", "publish_log", "site_events", "subscribers", "orders"])await db.execute(sql.raw(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`));
 
   const [{ n }] = await db.select({ n: count() }).from(schema.topics);
   if (n === 0) {

@@ -7,6 +7,7 @@ const NAV = [
   { href: "/create", label: "Create" },
   { href: "/queue", label: "Queue" },
   { href: "/history", label: "History" },
+  { href: "/insights", label: "Insights" },
 ] as const;
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

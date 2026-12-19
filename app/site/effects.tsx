@@ -1,6 +1,7 @@
 "use client";
 // The brand site's only client code: scroll reveals, counting numbers and the launch countdown.
 import { useEffect, useState } from "react";
+import { track } from "./shop";
 
 /** Adds .is-in to every [data-reveal] element once it scrolls into view. */
 export function Reveals() {
@@ -47,8 +48,9 @@ export function CountUp({ to }: { to: number }) {
  * on the canvas. Every 4th frame loads first so scrubbing works at once; the rest fill in after.
  * Reduced motion: a single still (the last frame) with all captions.
  */
-export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focusX = 0.5 }: {
+export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focusX = 0.5, children }: {
   count: number; base: string; captions: string[]; label: string;
+  children?: React.ReactNode; // call to action shown with the last caption
   scrollVh?: number; // track length: more = slower film
   focusX?: number; // 0..1 horizontal focal point kept in view when "cover" crops a narrow screen
 }) {
@@ -62,6 +64,7 @@ export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focus
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; // CSS shows the still layout
     const imgs: (HTMLImageElement | null)[] = Array(count).fill(null);
     let want = reduced ? count - 1 : 0;
+    let finished = false;
     let raf = 0;
 
     const draw = () => {
@@ -94,6 +97,7 @@ export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focus
         if (r.bottom < 0 || r.top > innerHeight) return; // off-screen: no work
         const p =Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
         want = Math.round(p * (count - 1));
+        if (p > 0.97 && !finished) { finished = true; track("film_complete"); }
         setStep(Math.min(captions.length - 1, Math.floor(p * captions.length)));
         draw();
       });
@@ -111,6 +115,7 @@ export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focus
         <ol className="mm-film-captions">
           {captions.map((c, i) => <li key={i} className={i === step ? "is-on" : ""}>{c}</li>)}
         </ol>
+        {children && <div className={`mm-film-cta${step === captions.length - 1 ? " is-on" : ""}`}>{children}</div>}
       </div>
     </div>
   );
