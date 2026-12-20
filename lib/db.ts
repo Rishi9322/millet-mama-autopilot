@@ -33,7 +33,7 @@ async function connect(): Promise<DB> {
   return db;
 }
 
-const TABLES = ["topics", "posts", "publish_log", "site_events", "subscribers", "orders", "app_state", "users"];
+const TABLES = ["topics", "posts", "publish_log", "site_events", "subscribers", "orders", "app_state", "users", "post_images"];
 
 // ALTER TABLE takes an exclusive lock even when it changes nothing, and queues behind any open read.
 // Running it on every cold start stalled production (cron included), so check the catalog first.
@@ -95,6 +95,12 @@ async function setup(db: DB) {
     session TEXT NOT NULL,
     items JSONB NOT NULL,
     total INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS post_images (
+    post_id TEXT PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+    mime TEXT NOT NULL,
+    data TEXT NOT NULL,
+    prompt TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   await db.execute(sql`CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   await db.execute(sql`CREATE TABLE IF NOT EXISTS users (

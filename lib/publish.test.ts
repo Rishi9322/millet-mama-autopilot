@@ -8,7 +8,7 @@ process.env.TELEGRAM_CHAT_ID = "@test";
 process.env.DISCORD_WEBHOOK_URL = "https://discord.test/webhook";
 
 const { getDb } = await import("./db.ts");
-const { posts, publishLog } = await import("./schema.ts");
+const { posts, publishLog, postImages } = await import("./schema.ts");
 const { publishDue } = await import("./publish.ts");
 const { eq } = await import("drizzle-orm");
 
@@ -22,7 +22,7 @@ let reply: () => Response;
 const okTelegram = () => Response.json({ ok: true, result: { message_id: 42 } });
 globalThis.fetch = (async (url: string, init?: RequestInit) => {
   sent.push(String(url));
-  bodies.push(String(init?.body ?? ""));
+  bodies.push(init?.body instanceof FormData ? "form:" + JSON.stringify([...init.body.keys()]) + (init.body.get("caption") ?? init.body.get("payload_json") ?? "") : String(init?.body ?? ""));
   await new Promise((r) => setTimeout(r, 5)); // let concurrent runs overlap
   return reply();
 }) as typeof fetch;
@@ -32,6 +32,7 @@ beforeEach(async () => {
   bodies = [];
   reply = okTelegram;
   await db.delete(publishLog);
+  await db.delete(postImages);
   await db.delete(posts);
 });
 
@@ -143,4 +144,35 @@ test("a post stuck in 'publishing' is surfaced as failed, not silently resent", 
   const p = await get(id);
   assert.equal(p.status, "failed");
   assert.equal(sent.length, 0);
+});
+
+const addImage = (postId: string) => db.insert(postImages).values({ postId, mime: "image/jpeg", data: Buffer.from("jpeg").toString("base64"), prompt: "p" });
+
+test("a Telegram post with an image goes out as one photo with the text as its caption", async () => {
+  const id = await addPost();
+  await addImage(id);
+  await publishDue();
+  assert.equal((await get(id)).status, "published");
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /\/sendPhoto$/);
+  assert.match(bodies[0], /^form:\["chat_id","photo","caption"\]Crunchy Ragi Chips/);
+});
+
+test("a Telegram post too long for a caption goes out as the photo, then the text", async () => {
+  const id = await addPost({ body: "Ragi Chips, Rs 99. " + "Crunchy and tiffin-ready. ".repeat(50) });
+  await addImage(id);
+  await publishDue();
+  assert.equal((await get(id)).status, "published");
+  assert.match(sent[0], /\/sendPhoto$/);
+  assert.match(sent[1], /\/sendMessage$/);
+});
+
+test("a Discord post with an image uploads it with the message", async () => {
+  reply = () => Response.json({ id: "d1" });
+  const id = await addPost({ channel: "discord" });
+  await addImage(id);
+  await publishDue();
+  assert.equal((await get(id)).externalId, "d1");
+  assert.match(bodies[0], /^form:\["payload_json","files\[0\]"\]/);
+  assert.match(bodies[0], /attachment:\/\/post\.jpg/);
 });

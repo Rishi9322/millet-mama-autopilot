@@ -26,6 +26,15 @@ export const posts = pgTable("posts", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// One AI image per post, kept apart from posts so lists of posts never load image bytes.
+export const postImages = pgTable("post_images", {
+  postId: text("post_id").primaryKey().references(() => posts.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull(),
+  data: text("data").notNull(), // base64. ponytail: in Postgres, ~150 KB a post; move to object storage past a few thousand images
+  prompt: text("prompt").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const publishLog = pgTable("publish_log", {
   id: serial("id").primaryKey(),
   postId: text("post_id").notNull().references(() => posts.id),

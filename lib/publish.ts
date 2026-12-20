@@ -2,7 +2,7 @@
 // and by the "Publish due now" button. Same code path for both.
 import { and, eq, lte, lt, inArray, notLike } from "drizzle-orm";
 import { getDb } from "./db.ts";
-import { posts, publishLog, topics } from "./schema.ts";
+import { postImages, posts, publishLog, topics } from "./schema.ts";
 import { checkPost, isBlocked } from "./guardrails.ts";
 import { LIVE_CHANNELS, type Channel } from "./brand.ts";
 import { MailError, sendNewsletter, SITE } from "./mailer.ts";
@@ -19,14 +19,18 @@ class PublishError extends Error {
 // 400 is a bad request (e.g. text too long): also permanent. 429 and 5xx are worth retrying.
 const permanentStatus = (s: number) => s === 400 || s === 401 || s === 403 || s === 404;
 
-async function sendTelegram(text: string): Promise<string> {
-  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chat) throw new PublishError("Telegram is not configured (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID missing).", true);
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+type Image = { mime: string; data: string } | null;
+const CAPTION_MAX = 1024; // Telegram's limit for a photo caption
+const imageBlob = (img: NonNullable<Image>) => new Blob([Buffer.from(img.data, "base64")], { type: img.mime });
+const fileName = (img: NonNullable<Image>) => `post.${img.mime === "image/png" ? "png" : "jpg"}`;
+
+async function telegramCall(method: string, body: BodyInit, json: boolean): Promise<string> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text, link_preview_options: { is_disabled: true } }),
-    signal: AbortSignal.timeout(15_000),
+    headers: json ? { "Content-Type": "application/json" } : undefined, // FormData sets its own multipart header
+    body,
+    signal: AbortSignal.timeout(30_000),
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok && j.ok) return String(j.result.message_id);
@@ -34,14 +38,37 @@ async function sendTelegram(text: string): Promise<string> {
   throw new PublishError(`${why} (HTTP ${res.status}: ${j.description ?? "no details"})`, permanentStatus(res.status));
 }
 
-async function sendDiscord(content: string): Promise<string> {
+async function sendTelegram(text: string, image: Image = null): Promise<string> {
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chat) throw new PublishError("Telegram is not configured (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID missing).", true);
+  const message = () => telegramCall("sendMessage", JSON.stringify({ chat_id: chat, text, link_preview_options: { is_disabled: true } }), true);
+  if (!image) return message();
+  const form = new FormData();
+  form.set("chat_id", chat);
+  form.set("photo", imageBlob(image), fileName(image));
+  if (text.length <= CAPTION_MAX) { form.set("caption", text); return telegramCall("sendPhoto", form, false); }
+  // ponytail: if the text fails after the photo went out, a retry sends the photo again; rare (same bot, seconds apart)
+  await telegramCall("sendPhoto", form, false);
+  return message();
+}
+
+async function sendDiscord(content: string, image: Image = null): Promise<string> {
   const url = process.env.DISCORD_WEBHOOK_URL;
   if (!url) throw new PublishError("Discord is not configured (DISCORD_WEBHOOK_URL missing).", true);
+  const payload = { content, allowed_mentions: { parse: [] as string[] } };
+  let body: BodyInit = JSON.stringify(payload);
+  if (image) { // multipart: the message as payload_json plus the picture as files[0], shown inline under the text
+    const form = new FormData();
+    const name = fileName(image);
+    form.set("payload_json", JSON.stringify({ ...payload, attachments: [{ id: 0, filename: name }], embeds: [{ image: { url: `attachment://${name}` } }] }));
+    form.set("files[0]", imageBlob(image), name);
+    body = form;
+  }
   const res = await fetch(`${url}?wait=true`, { // wait=true makes Discord return the created message (its id)
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-    signal: AbortSignal.timeout(15_000),
+    headers: image ? undefined : { "Content-Type": "application/json" },
+    body,
+    signal: AbortSignal.timeout(30_000),
   });
   const j = await res.json().catch(() => ({}));
   if (res.ok && j.id) return String(j.id);
@@ -58,8 +85,9 @@ export function withShopLink(channel: Channel, body: string, postId: string) {
   return out.length <= (LIMIT[channel] ?? Infinity) ? out : body;
 }
 
-const send = (channel: Channel, body: string, postId: string) =>
-  channel === "telegram" ? sendTelegram(body) : channel === "email_draft" ? sendNewsletter(postId, body) : sendDiscord(body);
+// The email newsletter stays text-only: the picture is for the social channels.
+const send = (channel: Channel, body: string, postId: string, image: Image) =>
+  channel === "telegram" ? sendTelegram(body, image) : channel === "email_draft" ? sendNewsletter(postId, body) : sendDiscord(body, image);
 
 export type RunSummary = { published: number; retrying: number; failed: number; skipped: number };
 
@@ -109,7 +137,8 @@ async function publishOne(id: string): Promise<keyof RunSummary> {
   }
 
   try {
-    const externalId = await send(post.channel as Channel, withShopLink(post.channel as Channel, post.body, post.id), post.id);
+    const [image = null] = await db.select({ mime: postImages.mime, data: postImages.data }).from(postImages).where(eq(postImages.postId, id));
+    const externalId = await send(post.channel as Channel, withShopLink(post.channel as Channel, post.body, post.id), post.id, image);
     await db.update(posts)
       .set({ status: "published", externalId, publishedAt: new Date(), attempts: attempt, lastError: null, updatedAt: new Date() })
       .where(eq(posts.id, id));

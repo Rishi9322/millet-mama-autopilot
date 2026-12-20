@@ -3,7 +3,10 @@ import { CHANNEL_LABEL, isLive, type Channel } from "@/lib/brand";
 import { RULES, checkPost, isBlocked } from "@/lib/guardrails";
 import type { Post, Topic } from "@/lib/schema";
 import { fmtIST, tenMinutesFromNow, toISTInput } from "@/lib/time";
-import { approveAction, cancelAction, regenerateAction, retryAction, saveBodyAction, scheduleAction } from "./actions";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { postImages } from "@/lib/schema";
+import { approveAction, cancelAction, imageAction, regenerateAction, removeImageAction, retryAction, saveBodyAction, scheduleAction } from "./actions";
 import { CopyButton, SubmitButton } from "./client";
 
 export const CHANNEL_COLOR: Record<string, string> = {
@@ -36,13 +39,14 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_STYLE[status] ?? ""}`}>{status}</span>;
 }
 
-export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
+export async function PostCard({ post, topic }: { post: Post; topic: Topic }) {
   const channel = post.channel as Channel;
   const violations = checkPost({ channel, body: post.body, sku: topic.productSku });
   const blocked = isBlocked(violations);
   const live = isLive(channel);
   const editable = ["draft", "approved", "scheduled", "failed"].includes(post.status);
   const defaultWhen = toISTInput(post.scheduledAt ?? tenMinutesFromNow());
+  const [image] = await (await getDb()).select({ at: postImages.createdAt }).from(postImages).where(eq(postImages.postId, post.id));
 
   return (
     <article className="card flex flex-col gap-4 p-5">
@@ -66,6 +70,8 @@ export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
       ) : (
         <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{post.body}</p>
       )}
+
+      {post.channel !== "email_draft" && <PostImage post={post} at={image?.at ?? null} editable={editable} />}
 
       <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         {RULES.map((r) => {
@@ -125,5 +131,37 @@ export function PostCard({ post, topic }: { post: Post; topic: Topic }) {
         )}
       </div>
     </article>
+  );
+}
+
+// The post's picture (Muse Image 2). Email stays text-only, so it has none.
+function PostImage({ post, at, editable }: { post: Post; at: Date | null; editable: boolean }) {
+  const src = at ? `/api/image/${post.id}?v=${at.getTime()}` : null;
+  if (!src && !editable) return null;
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      {src && (
+        // eslint-disable-next-line @next/next/no-img-element -- private, session-only image route; next/image would cache it publicly
+        <img src={src} alt={`AI image for this ${CHANNEL_LABEL[post.channel as Channel] ?? post.channel} post`} width={512} height={512} className="aspect-square w-full max-w-64 rounded-2xl border-2 border-line object-cover" />
+      )}
+      {editable && (
+        <div className="flex flex-col items-start gap-2">
+          <form action={imageAction}>
+            <input type="hidden" name="id" value={post.id} />
+            <SubmitButton variant="quiet" pending="Making the image (about 20 seconds)...">{src ? "New image" : "Make an image"}</SubmitButton>
+          </form>
+          {src && (
+            <>
+              <a href={src} download className="link text-sm">Download image</a>
+              <form action={removeImageAction}>
+                <input type="hidden" name="id" value={post.id} />
+                <SubmitButton variant="quiet" pending="Removing...">Remove image</SubmitButton>
+              </form>
+            </>
+          )}
+          <p className="max-w-56 text-xs text-muted">AI photo by Muse with the Millet Mama logo added. A new or removed image needs approving again.</p>
+        </div>
+      )}
+    </div>
   );
 }

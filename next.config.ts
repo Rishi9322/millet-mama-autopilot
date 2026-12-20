@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
       { source: "/((?!site|brand|robots.txt|sitemap.xml|llms.txt).*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
+  // lib/brand-image.ts reads the logo from disk to stamp it on every post image
+  outputFileTracingIncludes: { "/**": ["./public/brand/logo.png"] },
   serverExternalPackages: ["@electric-sql/pglite"], // dev-only DB; must load its own WASM files
   cacheComponents: true,
   partialPrefetching: true,

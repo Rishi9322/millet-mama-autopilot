@@ -11,6 +11,9 @@ import { autoApproval, checkPost, isBlocked } from "@/lib/guardrails";
 import { publishDue } from "@/lib/publish";
 import { CHANNELS, PILLARS, isLive, type Channel } from "@/lib/brand";
 import { nextSlotIST, parseIST } from "@/lib/time";
+import { headers } from "next/headers";
+import { generateImage, imagePrompt, removeImage, saveImage } from "@/lib/image";
+import { brandImage } from "@/lib/brand-image";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const done = () => revalidatePath("/", "layout");
@@ -112,6 +115,30 @@ export async function cancelAction(form: FormData) {
   const db = await getDb();
   await db.update(posts).set({ status: "approved", scheduledAt: null, updatedAt: new Date() })
     .where(and(eq(posts.id, str(form, "id")), eq(posts.status, "scheduled")));
+  done();
+}
+
+// Back to the page the button was on, with the problem shown there.
+async function backWithError(message: string): Promise<never> {
+  const ref = (await headers()).get("referer");
+  const url = new URL(ref ?? "/queue", "http://x");
+  url.searchParams.set("error", message);
+  redirect(url.pathname + url.search);
+}
+
+export async function imageAction(form: FormData) {
+  await requireDashboard();
+  const { db, post, topic } = await loadPost(str(form, "id"));
+  const prompt = imagePrompt({ body: post.body, sku: topic.productSku });
+  let img;
+  try { img = await brandImage(await generateImage(prompt)); } catch (e) { return backWithError((e as Error).message); } // the real logo, every time
+  await saveImage(db, post.id, img, prompt);
+  done();
+}
+
+export async function removeImageAction(form: FormData) {
+  await requireDashboard();
+  await removeImage(await getDb(), str(form, "id"));
   done();
 }
 

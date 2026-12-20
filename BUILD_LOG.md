@@ -100,6 +100,7 @@ Cases I found that the brief doesn't mention:
 
 - **The scroll film felt stuck.** It pinned for 3 screens and jumped about 5 frames per mouse-wheel notch, the end button sat 140 px off-centre, and on phones the floating cart button covered the caption. Now the picture eases toward the scroll position (about 8 in-between frames per notch; still the same frame for the same position, forward and back, checked in a browser), it pins for 2 screens, frames load coarse-to-fine, and both overlaps are fixed.
 - **Analytics, Team and demo data.** Insights became Analytics (`/insights` redirects): three small daily column charts for visitors, add-to-carts and signups (one series each, not one chart with two axes), a table view of the same numbers, and per-channel posts, failures, visitors and signups. Team lists accounts; the founder can remove one (two-step confirm, and the session stops working at once because every request checks the account still exists). Demo data is seeded from a fixed random seed and every row carries a marker, so it is removable in one go and can never send. A first version read the demo flag in the static shell, so the notice was frozen at build time; it now waits for the request.
+- **Post images with a fixed identity.** Gemini's free tier has no image quota, so images come from Meta's Muse Image 2 through its OpenAI-style endpoint. AI models redraw logos badly, so the logo is never asked of the AI: the prompt asks for a food photo in the brand palette with the bottom-right corner left plain, and the server then stamps the real logo in a cream badge on a forest-green frame with Next's built-in image renderer (no new dependency). Images live in their own table so lists of posts never load image bytes.
 
 ## What's missing or fragile, and what I'd do next
 
@@ -108,7 +109,7 @@ Cases I found that the brief doesn't mention:
 - **The rate limiter is in memory.** Each serverless instance has its own counts, so limits are per instance. Next: a shared store (Upstash Redis or a Postgres table) if abuse shows up.
 - **Backoff reuses `scheduled_at`.** On retry the post's time moves forward 2 or 4 minutes, and the original time stays visible in the publish log. A separate `next_attempt_at` column would be cleaner.
 - **Cron granularity is about 1 minute,** and it depends on cron-job.org being up. A second free pinger (or Vercel Cron as a daily safety net) would add redundancy; the claim makes double-firing safe.
-- **No images.** The part-time designer is the real bottleneck. Next: generate an image brief per post, or simple branded text cards.
+- **Images need billing on Meta.** Post images use Muse Image 2 ($0.01 an image); the key works but Meta refuses until the team's billing is set up. The image content isn't checked by the keyword rules, so the founder's approval covers it (a new image resets approval).
 - **The keyword checker can be fooled by creative spelling.** An LLM second opinion that can only *add* warnings (never clear a block) would catch more.
 
 ## Running cost
@@ -118,4 +119,5 @@ Cases I found that the brief doesn't mention:
 | Gemini 3.5 Flash-Lite | ~900 input + ~250 output tokens per post. The free tier covers Millet Mama's volume (5 channels × 7 topics a week is about 35-70 calls), so it's **Rs 0**. On the paid tier the same volume would still cost only a few rupees a month. |
 | Vercel Hobby, Supabase free, cron-job.org, Telegram Bot API, Discord webhooks | **Rs 0** |
 | Resend free tier (3,000 emails a month, 100 a day) | **Rs 0** at launch-list size |
-| **Total** | **Rs 0 a month on free tiers**, and only a few rupees on paid tiers, against a Rs 5,000 budget |
+| Meta Muse Image 2 (post images) | $0.01 per image returned (failed or refused images are free). One image per post at 35-70 posts a month is about **Rs 30-60 a month**. |
+| **Total** | **About Rs 30-60 a month** (only the images cost money), against a Rs 5,000 budget |
