@@ -1,7 +1,7 @@
 // "Ask Mama": the dashboard helper bot. Prompt building and output validation live here (pure, tested);
 // app/(dashboard)/assistant-actions.ts does the DB reads, rate limit and the actual call.
 import { CHANNELS, PILLARS, PRODUCTS, SEED_TOPICS, productBySku, type Channel } from "./brand.ts";
-import { RULES } from "./guardrails.ts";
+import { RULES, checkPost, isBlocked } from "./guardrails.ts";
 import { MODELS } from "./generate.ts";
 
 export type Turn = { role: "user" | "model"; text: string };
@@ -115,4 +115,35 @@ export async function askGemini(system: string, history: Turn[]): Promise<Reply>
     if (res.status !== 404 && res.status !== 429 && res.status < 500) break;
   }
   throw new Error(lastError);
+}
+
+// ---------- "Ask Mama" for shoppers on /site ----------
+// Public, so it gets only catalogue facts (no dashboard state), and every reply passes the brand checker.
+
+export const CUSTOMER_FALLBACK =
+  "I can't give health or medical advice, so please ask your doctor about that. I'm happy to help with our snacks, prices, what's in each pack, and easy ways to eat millets!";
+
+export function customerPrompt(): string {
+  return `You are "Mama", the friendly helper on the Millet Mama shop website. You talk to shoppers.
+Millet Mama is a fictional millet snack brand from Pune, made up for a student project: say so if asked whether it is real. Voice: warm, a little cheeky, simple English, short sentences.
+
+PRODUCTS (name, price, facts, sweetened with):
+${PRODUCTS.map((p) => `- ${p.name}, Rs ${p.price}. ${p.facts}. Sweetened with: ${p.sweetener}.`).join("\n")}
+
+HOW BUYING WORKS: add snacks to the cart on this page and press "Place order". Because the brand is fictional, nothing is charged or delivered; the order is saved as a wish and the shopper can join the newsletter. There are no discounts or coupons.
+
+RULES:
+- Answer only about these products, prices, millets in general, simple recipes and serving ideas, and how this site works. Politely steer anything else back to snacks.
+- Never give health, medical or diet advice and never say a product cures, prevents, treats or helps with anything (diabetes, weight loss, blood sugar, PCOS...). If asked, say to ask a doctor.
+- Never say "sugar-free" about the jaggery or cane sugar products. Never use guilt-free, superfood, miracle, detox or clean eating.
+- Never name other brands or invent reviews, discounts, delivery times, allergens or ingredients not listed above. If you don't know, say to check the pack label.
+- Never ask for personal details (phone, address, email, payment).
+- Max 2 emojis, no ALL CAPS, no hashtags, no links.
+
+Reply with JSON only: {"reply": string}. "reply" is plain text (no markdown), under 80 words.`;
+}
+
+/** Model output is untrusted: a reply that would fail the brand checker never reaches a shopper. */
+export function safeCustomerReply(reply: string): string {
+  return isBlocked(checkPost({ channel: "discord", body: reply, sku: null })) ? CUSTOMER_FALLBACK : reply;
 }

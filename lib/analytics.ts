@@ -56,3 +56,30 @@ export async function channelPerformance(db: DB, since: Date): Promise<ChannelRo
     signups: reach.find((r) => r.channel === channel)?.signups ?? 0,
   }));
 }
+
+export type ExportPost = {
+  id: string; channel: string; title: string; pillar: string; status: string; scheduledAt: Date | null; publishedAt: Date | null;
+  attempts: number; lastError: string | null; body: string; visitors: number; carts: number; orders: number; signups: number; demo: boolean;
+};
+
+/** Every post, newest first, with what visitors from its link did (all time). For the CSV export. */
+export async function postsExport(db: DB): Promise<ExportPost[]> {
+  const rows = rowsOf<ExportPost & { scheduledAt: string | Date | null; publishedAt: string | Date | null }>(await db.execute(sql`
+    WITH arrivals AS (
+      SELECT DISTINCT session, split_part(label, ':', 2) AS post_id FROM site_events WHERE name = 'page_view' AND label LIKE 'post:%'),
+    reach AS (
+      SELECT a.post_id, count(DISTINCT a.session)::int AS visitors,
+        (count(DISTINCT e.session) FILTER (WHERE e.name = 'add_to_cart'))::int AS carts,
+        (count(DISTINCT e.session) FILTER (WHERE e.name = 'order_placed'))::int AS orders,
+        (count(DISTINCT e.session) FILTER (WHERE e.name = 'subscribe'))::int AS signups
+      FROM arrivals a LEFT JOIN site_events e ON e.session = a.session GROUP BY 1)
+    SELECT p.id, p.channel, t.title, t.pillar, p.status, p.scheduled_at AS "scheduledAt", p.published_at AS "publishedAt",
+      p.attempts, p.last_error AS "lastError", p.body,
+      coalesce(r.visitors, 0)::int AS visitors, coalesce(r.carts, 0)::int AS carts,
+      coalesce(r.orders, 0)::int AS orders, coalesce(r.signups, 0)::int AS signups,
+      (p.idempotency_key LIKE 'demo:%') AS demo
+    FROM posts p JOIN topics t ON t.id = p.topic_id LEFT JOIN reach r ON r.post_id = p.id
+    ORDER BY coalesce(p.published_at, p.scheduled_at, p.created_at) DESC`));
+  const d = (v: string | Date | null) => (v == null ? null : new Date(v));
+  return rows.map((r) => ({ ...r, scheduledAt: d(r.scheduledAt), publishedAt: d(r.publishedAt) }));
+}

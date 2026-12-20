@@ -60,6 +60,7 @@ export default async function AnalyticsPage() {
         <div>
           <h1 className="font-display text-4xl leading-tight font-extrabold text-deep">Analytics</h1>
           <p className="mt-1 text-sm text-muted">Visits, carts and signups on /site, and what each channel brought in. First-party tracking only: no cookies, no third-party scripts.</p>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm"><span className="text-muted">Download CSV:</span><a href="/api/export?kind=posts" download className="link">All posts with results</a><a href="/api/export?kind=daily" download className="link">Daily numbers, 30 days</a><a href="/api/export?kind=channels" download className="link">Channels, 30 days</a></p>
         </div>
         {founder && (
           <form action={demo ? clearDemoAction : loadDemoAction}>

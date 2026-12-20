@@ -7,6 +7,7 @@ import { MILLETS, SITE_COPY as C, siteProducts } from "@/lib/site-copy";
 import { NOT_ON_SALE } from "@/lib/site-store";
 import { Countdown, CountUp, Reveals, ScrollFilm } from "./effects";
 import { AddToCart, CartButton, CartDrawer, NewsletterForm, Tracker } from "./shop";
+import { AskMama } from "./ask";
 
 const GRAINS = Array.from({ length: 18 }, (_, i) => i); // decorative floating grains in the hero
 const NUMBERS = [1400, 4800, 900, 6];
@@ -74,6 +75,7 @@ export default function SitePage() {
       <Tracker />
       <CartButton shopLabel={ctaShop} />
       <CartDrawer copy={C.shop} news={{ cta: C.newsletter[2], note: C.newsletter[3] }} />
+      <AskMama />
 
       <header className="mm-nav">
         <div className="mm-wrap mm-nav-row">

@@ -8,6 +8,7 @@ import { sendConfirm } from "@/lib/mailer";
 import { getDb } from "@/lib/db";
 import { cleanEvent, placeOrder, recordEvent, subscribe } from "@/lib/site-store";
 import { ipFrom, rateLimit } from "@/lib/rate-limit";
+import { askGemini, cleanHistory, customerPrompt, safeCustomerReply } from "@/lib/assistant";
 
 const allowSignup = rateLimit({ max: 5, windowMs: 10 * 60_000 });
 const allowOrder = rateLimit({ max: 10, windowMs: 10 * 60_000 });
@@ -44,5 +45,25 @@ export async function orderAction(items: { sku: string; qty: number }[], session
     return { ok: true as const, total: order.total };
   } catch (err) {
     return { ok: false as const, error: err instanceof Error && err.message === "cart is empty" ? "Your cart is empty." : "Something went wrong. Try again." };
+  }
+}
+
+// "Ask Mama" for shoppers. Public, so: tight per-visitor limit, an overall hourly cap that protects the
+// free Gemini quota, catalogue-only prompt, and every reply re-checked against the brand rules.
+const allowAsk = rateLimit({ max: 12, windowMs: 5 * 60_000 });
+const allowAskAll = rateLimit({ max: 300, windowMs: 60 * 60_000 });
+
+export type AskShopResult = { ok: true; reply: string } | { ok: false; error: string };
+
+export async function askShopMama(history: unknown): Promise<AskShopResult> {
+  if (!allowAsk(ipFrom(await headers()))) return { ok: false, error: "That's a lot of questions! Give me a few minutes." };
+  const turns = cleanHistory(history);
+  if (!turns.length) return { ok: false, error: "Type a question first." };
+  if (!allowAskAll("all")) return { ok: false, error: "Mama is busy right now. Try again in a little while." };
+  try {
+    const r = await askGemini(customerPrompt(), turns);
+    return { ok: true, reply: safeCustomerReply(r.reply) };
+  } catch {
+    return { ok: false, error: "Mama couldn't answer just now. Try again in a minute." };
   }
 }

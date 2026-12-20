@@ -37,6 +37,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
     <div className="flex flex-col gap-10">
       <div>
         <h1 className="font-display text-4xl leading-tight font-extrabold text-deep">What happened</h1>
+        <a href="/api/export?kind=posts" download className="link mt-1 inline-block text-sm">Download all posts as CSV</a>
         {ran && (
           <p role="status" className="mt-3 rounded-xl bg-jowar px-3 py-2 text-sm font-medium">
             Publish run finished: {ran[0]} published, {ran[1]} will retry, {ran[2]} failed.

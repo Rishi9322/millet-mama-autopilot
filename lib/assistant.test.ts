@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { askGemini, cleanHistory, geminiBody, parseReply, stateSummary, systemPrompt, validSuggestion } from "./assistant.ts";
+import { askGemini, cleanHistory, CUSTOMER_FALLBACK, customerPrompt, geminiBody, parseReply, safeCustomerReply, stateSummary, systemPrompt, validSuggestion } from "./assistant.ts";
+import { PRODUCTS } from "./brand.ts";
 import { MODELS } from "./generate.ts";
 
 test("cleanHistory keeps the last 10 valid turns, caps length, opens and ends on a user turn", () => {
@@ -72,4 +73,18 @@ test("Gemini call: JSON mode, model fallback on 429, friendly errors", async () 
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("the customer bot knows every product and price, and is told what it must not do", () => {
+  const p = customerPrompt();
+  for (const x of PRODUCTS) assert.ok(p.includes(x.name) && p.includes(`Rs ${x.price}`), x.name);
+  assert.match(p, /fictional/i);
+  assert.match(p, /medical|health/i);
+  assert.doesNotMatch(p, /CURRENT STATE|Priya \(founder\)/); // no dashboard internals for the public
+});
+
+test("a customer reply that breaks a brand rule is replaced, a normal one is kept", () => {
+  assert.equal(safeCustomerReply("Masala Jowar Puffs are Rs 89 for 60 g."), "Masala Jowar Puffs are Rs 89 for 60 g.");
+  assert.equal(safeCustomerReply("Ragi Chips cure diabetes!"), CUSTOMER_FALLBACK);
+  assert.equal(safeCustomerReply("Our cookies are a superfood"), CUSTOMER_FALLBACK);
 });
