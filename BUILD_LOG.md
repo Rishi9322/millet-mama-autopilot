@@ -102,6 +102,27 @@ Cases I found that the brief doesn't mention:
 - **Analytics, Team and demo data.** Insights became Analytics (`/insights` redirects): three small daily column charts for visitors, add-to-carts and signups (one series each, not one chart with two axes), a table view of the same numbers, and per-channel posts, failures, visitors and signups. Team lists accounts; the founder can remove one (two-step confirm, and the session stops working at once because every request checks the account still exists). Demo data is seeded from a fixed random seed and every row carries a marker, so it is removable in one go and can never send. A first version read the demo flag in the static shell, so the notice was frozen at build time; it now waits for the request.
 - **Post images with a fixed identity.** Gemini's free tier has no image quota, so images come from Meta's Muse Image 2 through its OpenAI-style endpoint. AI models redraw logos badly, so the logo is never asked of the AI: the prompt asks for a food photo in the brand palette with the bottom-right corner left plain, and the server then stamps the real logo in a cream badge on a forest-green frame with Next's built-in image renderer (no new dependency). Images live in their own table so lists of posts never load image bytes.
 
+## Walkthrough video
+
+[docs/walkthrough.mp4](docs/walkthrough.mp4), 4 minutes, 1080p. It was recorded with Puppeteer against the live site, logged in as the founder. The password was read from `.env` and typed only into the masked field. A drawn cursor shows each click, and every scene has a plain caption. It covers:
+
+- login, Calendar, and Create: drafts, the brand-rule checks, a Muse image with the logo badge, and a health claim the checker blocks
+- Queue, History and Analytics, with the demo notice on screen
+- Team, the helper bot, and the brand site: film, shelf, cart, thank-you and countdown
+
+The recording was not allowed to send anything:
+
+- The image went on the Instagram draft, which never publishes.
+- The Telegram and Discord posts that auto-approve scheduled were unscheduled right after recording.
+- The posts, the image, and the site visits tagged with the recording session were deleted afterwards.
+
+**What didn't work:**
+
+- Puppeteer's own recorder fell about 20 seconds behind real time, so the ending got cut off. The recorder now saves each screen frame with its real timestamp, and ffmpeg rebuilds the timing from those.
+- Captions drawn over the page hid the buttons, so they moved to a band under the page.
+- Gemini took 34 seconds once and Muse took 13. Those waits are sped up on screen with a caption that gives the real time.
+- The Create scene was re-recorded on its own later, to add the image step, and spliced in.
+
 ## What's missing or fragile, and what I'd do next
 
 - **No real engagement numbers.** Telegram channel stats and Discord webhooks don't give post-level metrics to a bot. The History page says this plainly. Next: Instagram/LinkedIn insights once API access is approved.
@@ -109,7 +130,7 @@ Cases I found that the brief doesn't mention:
 - **The rate limiter is in memory.** Each serverless instance has its own counts, so limits are per instance. Next: a shared store (Upstash Redis or a Postgres table) if abuse shows up.
 - **Backoff reuses `scheduled_at`.** On retry the post's time moves forward 2 or 4 minutes, and the original time stays visible in the publish log. A separate `next_attempt_at` column would be cleaner.
 - **Cron granularity is about 1 minute,** and it depends on cron-job.org being up. A second free pinger (or Vercel Cron as a daily safety net) would add redundancy; the claim makes double-firing safe.
-- **Images need billing on Meta.** Post images use Muse Image 2 ($0.01 an image); the key works but Meta refuses until the team's billing is set up. The image content isn't checked by the keyword rules, so the founder's approval covers it (a new image resets approval).
+- **Images cost money per image.** Post images use Muse Image 2 ($0.01 an image). Billing is set up on the Meta team; without it, Meta refuses and the card shows a plain-English error. Each image is stored as a ~2 MB branded PNG in Postgres, so the Supabase free tier holds about 190; past that, store the AI JPEG and brand it when served. The image content isn't checked by the keyword rules, so the founder's approval covers it (a new image resets approval).
 - **The keyword checker can be fooled by creative spelling.** An LLM second opinion that can only *add* warnings (never clear a block) would catch more.
 
 ## Running cost
