@@ -24,7 +24,7 @@ With no `DATABASE_URL` set, the app uses PGlite, a real Postgres compiled to WAS
 3. **Discord**: create a test server, then go to channel settings > Integrations > Webhooks > New webhook > Copy URL, and set it as `DISCORD_WEBHOOK_URL`.
 4. **Postgres (Supabase)**: in your project, click Connect > Direct > Transaction pooler (port 6543), copy the URI, put your database password in it, and set it as `DATABASE_URL`. Tables, row-level security and the 30 seed topics are set up on the first request.
 5. **Resend (email newsletter)**: verify a sending domain in Resend, create an API key allowed to send from it, and set `RESEND_API_KEY` and `EMAIL_FROM` (for example `Millet Mama <hello@your-domain>`). Set `SITE_URL` to the deployed URL so unsubscribe links point at it. Without a key, email posts fail with a clear message and welcome emails are skipped.
-6. **Vercel**: import the repo, add all the env vars above plus a random `CRON_SECRET` and an `APP_PASSWORD` (the dashboard asks for it; the brand site, cron and tracking stay public), then deploy.
+6. **Vercel**: import the repo, add all the env vars above plus a random `CRON_SECRET`, an `APP_PASSWORD` and an `INVITE_CODE`, then deploy. The dashboard has a login page: the founder logs in with the username `founder` and `APP_PASSWORD`; teammates create their own account at `/register` with `INVITE_CODE`. The brand site, cron and tracking stay public.
 7. **cron-job.org**: create a job for `https://<your-app>.vercel.app/api/cron/publish` (GET or POST), every minute, with request header `x-cron-secret: <CRON_SECRET>`.
 
 ## Map of the code
@@ -45,5 +45,5 @@ With no `DATABASE_URL` set, the app uses PGlite, a real Postgres compiled to WAS
 | `lib/assistant.ts` | The dashboard helper bot's prompt and answers |
 | `app/site/` | The public brand site: film, shelf, cart, newsletter, unsubscribe page |
 | `app/api/track`, `app/api/unsubscribe` | First-party tracking beacon and one-click unsubscribe |
-| `proxy.ts`, `app/guard.ts`, `lib/auth.ts` | Password for the dashboard (with lock-out), checked again in every server action |
+| `proxy.ts`, `app/guard.ts`, `lib/auth.ts`, `lib/users.ts`, `app/(auth)/` | Login and team registration: signed session cookie, scrypt-hashed passwords, rate-limited; checked again in every server action |
 | `next.config.ts` | Security headers (CSP, HSTS, frame-deny), no source maps in production |

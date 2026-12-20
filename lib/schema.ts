@@ -62,6 +62,14 @@ export const orders = pgTable("orders", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Dashboard team accounts (the founder also has a built-in login, see lib/users.ts).
+export const users = pgTable("users", {
+  email: text("email").primaryKey(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // Small key/value flags, e.g. the day the founder's digest last went out (claimed atomically).
 export const appState = pgTable("app_state", {
   key: text("key").primaryKey(),
