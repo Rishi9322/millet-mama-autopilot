@@ -6,6 +6,12 @@ There is also a public brand site at `/site`. It has a scroll-scrubbed "Inside t
 
 Design notes, decisions and trade-offs are in [BUILD_LOG.md](BUILD_LOG.md).
 
+## Walkthrough video (4 min)
+
+[![Walkthrough: the Create page with a Muse post image carrying the Millet Mama logo](docs/walkthrough.jpg)](docs/walkthrough.mp4)
+
+[Watch docs/walkthrough.mp4](docs/walkthrough.mp4). It was recorded on the live site: login, Calendar, Create (drafts, brand-rule checks, a post image, a failing rule), Queue, History, Analytics with labelled demo data, Team, the helper bot, and the brand site's film, shelf, cart and launch countdown. Nothing was sent to Telegram, Discord or email while recording, and the posts it made were removed afterwards.
+
 ## Run locally
 
 ```bash

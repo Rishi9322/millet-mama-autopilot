@@ -61,6 +61,10 @@ next-env.d.ts
 # OS junk
 Thumbs.db
 Desktop.ini
+# stray file from a Windows "> nul" redirect in Git Bash
+nul
 
-.vercel
-.env*
+# raw source photos; the processed copies live in public/brand
+/ASSESTS/
+
+# keep the walkthrough video out of Vercel's build too (see .vercelignore)
