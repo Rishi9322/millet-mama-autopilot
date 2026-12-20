@@ -48,7 +48,10 @@ export function CountUp({ to }: { to: number }) {
  * on the canvas. Every 4th frame loads first so scrubbing works at once; the rest fill in after.
  * Reduced motion: a single still (the last frame) with all captions.
  */
-export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focusX = 0.5, children }: {
+// Share of the gap to the scrolled-to frame closed each animation frame: lower = smoother but laggier.
+const EASE = 0.22;
+
+export function ScrollFilm({ count, base, captions, label, scrollVh = 300, focusX = 0.5, children }: {
   count: number; base: string; captions: string[]; label: string;
   children?: React.ReactNode; // call to action shown with the last caption
   scrollVh?: number; // track length: more = slower film
@@ -63,13 +66,14 @@ export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focus
     const ctx = canvas.getContext("2d")!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; // CSS shows the still layout
     const imgs: (HTMLImageElement | null)[] = Array(count).fill(null);
-    let want = reduced ? count - 1 : 0;
+    let want = reduced ? count - 1 : 0; // frame the scroll position asks for (the source of truth)
+    let shown = want; // frame on screen: eases toward `want`, so a wheel notch glides instead of jumping
     let finished = false;
-    let raf = 0;
+    let raf = 0, loop = 0;
 
-    const draw = () => {
+    const draw = (at: number) => {
       // nearest loaded frame at or before the wanted one (falls forward if none yet)
-      let i = want;
+      let i = at;
       while (i > 0 && !imgs[i]) i--;
       const img = imgs[i] ?? imgs.find(Boolean);
       if (!img) return;
@@ -79,33 +83,45 @@ export function ScrollFilm({ count, base, captions, label, scrollVh = 400, focus
       const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
       const x = Math.min(0, Math.max(canvas.width - dw, canvas.width / 2 - dw * focusX));
       ctx.drawImage(img, x, (canvas.height - dh) / 2, dw, dh);
+      canvas.dataset.frame = String(imgs.indexOf(img)); // which frame is on screen (checked by the scroll test)
     };
+    // One animation loop while catching up; it stops itself once the frame matches the scroll position.
+    const tick = () => {
+      const d = want - shown;
+      shown = Math.abs(d) < 0.6 ? want : shown + d * EASE;
+      draw(Math.round(shown));
+      loop = shown === want ? 0 : requestAnimationFrame(tick);
+    };
+    const glide = () => { if (!loop) loop = requestAnimationFrame(tick); };
+
     const load = (i: number) => new Promise<void>((done) => {
       const im = new Image();
-      im.onload = () => { imgs[i] = im; if (Math.abs(i - want) < 4) draw(); done(); };
+      im.onload = () => { imgs[i] = im; if (Math.abs(i - Math.round(shown)) < 4) draw(Math.round(shown)); done(); };
       im.onerror = () => done();
       im.src = `${base}${String(i + 1).padStart(3, "0")}.webp`;
     });
-    const order = [...Array(count).keys()].sort((a, b) => (a % 4 === 0 ? 0 : 1) - (b % 4 === 0 ? 0 : 1) || a - b);
+    // Coarse to fine: every 8th frame, then every 4th, every 2nd, the rest, so early scrolling is evenly spaced.
+    const level = (i: number) => (i % 8 === 0 ? 0 : i % 4 === 0 ? 1 : i % 2 === 0 ? 2 : 3);
+    const order = [...Array(count).keys()].sort((a, b) => level(a) - level(b) || a - b);
     if (reduced) order.unshift(count - 1);
-    (async () => { for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(load)); })();
+    (async () => { for (let k = 0; k < order.length; k += 8) await Promise.all(order.slice(k, k + 8).map(load)); })();
 
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const r = box.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > innerHeight) return; // off-screen: no work
-        const p =Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+        const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
         want = Math.round(p * (count - 1));
+        if (r.bottom < 0 || r.top > innerHeight) { shown = want; return; } // off-screen: no work, no catch-up later
         if (p > 0.97 && !finished) { finished = true; track("film_complete"); }
         setStep(Math.min(captions.length - 1, Math.floor(p * captions.length)));
-        draw();
+        glide();
       });
     };
     if (!reduced) { addEventListener("scroll", onScroll, { passive: true }); onScroll(); }
-    const onResize = reduced ? draw : onScroll; // re-measure, not just redraw
+    const onResize = reduced ? () => draw(want) : () => { canvas.width = 0; onScroll(); draw(Math.round(shown)); }; // re-measure, not just redraw
     addEventListener("resize", onResize);
-    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onResize); cancelAnimationFrame(raf); };
+    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onResize); cancelAnimationFrame(raf); cancelAnimationFrame(loop); };
   }, [box, canvas, count, base, captions.length, focusX]);
 
   return (
