@@ -103,3 +103,7 @@ export async function sendConfirm(email: string): Promise<boolean> {
     return false;
   }
 }
+
+/** A plain one-off email (the founder's digest). Throws MailError like the newsletter. */
+export const sendEmail = (to: string, subject: string, text: string, idempotencyKey: string) =>
+  resend("/emails", { from: FROM(), to: [to], subject, text }, idempotencyKey);

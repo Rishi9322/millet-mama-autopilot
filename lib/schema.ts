@@ -62,5 +62,11 @@ export const orders = pgTable("orders", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Small key/value flags, e.g. the day the founder's digest last went out (claimed atomically).
+export const appState = pgTable("app_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
 export type Post = typeof posts.$inferSelect;
 export type Topic = typeof topics.$inferSelect;

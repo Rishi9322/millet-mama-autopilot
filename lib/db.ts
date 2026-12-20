@@ -33,7 +33,7 @@ async function connect(): Promise<DB> {
   return db;
 }
 
-const TABLES = ["topics", "posts", "publish_log", "site_events", "subscribers", "orders"];
+const TABLES = ["topics", "posts", "publish_log", "site_events", "subscribers", "orders", "app_state"];
 
 // ALTER TABLE takes an exclusive lock even when it changes nothing, and queues behind any open read.
 // Running it on every cold start stalled production (cron included), so check the catalog first.
@@ -96,6 +96,7 @@ async function setup(db: DB) {
     items JSONB NOT NULL,
     total INTEGER NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   // Double opt-in. Rows from before it existed count as confirmed (the default fills them once), new rows start null.
   await db.execute(sql`ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ DEFAULT now()`);
   await db.execute(sql`ALTER TABLE subscribers ALTER COLUMN confirmed_at DROP DEFAULT`);
