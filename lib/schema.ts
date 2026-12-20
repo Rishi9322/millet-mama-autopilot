@@ -30,7 +30,7 @@ export const posts = pgTable("posts", {
 export const postImages = pgTable("post_images", {
   postId: text("post_id").primaryKey().references(() => posts.id, { onDelete: "cascade" }),
   mime: text("mime").notNull(),
-  data: text("data").notNull(), // base64. ponytail: in Postgres, ~150 KB a post; move to object storage past a few thousand images
+  data: text("data").notNull(), // base64 PNG, ~2.6 MB a post. ponytail: Supabase free tier fits ~190; past that, store the AI JPEG and brand it when served
   prompt: text("prompt").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
