@@ -17,6 +17,7 @@ const FORMAT: Record<Channel, string> = {
   telegram: "Telegram channel post: short (40-90 words), friendly, offer-led, one clear call to action. Light Hinglish is welcome (e.g. \"snack-time ka scene sorted\"). Max 2 hashtags.",
   discord: "Discord community post: short (40-90 words), friendly, offer-led, conversational, ends with a question to the community. Simple English. No hashtags.",
   instagram_draft: "Instagram caption: under 120 words, visual-first (describe what the photo shows in the first line), exactly 3-5 hashtags at the end, end with a soft call to action. Light Hinglish OK.",
+  facebook_draft: "Facebook Page post: 60-120 words, warm and conversational like talking to neighbours, one product or tip, end with a question to invite comments. At most 3 hashtags. Light Hinglish OK.",
   linkedin_draft: "LinkedIn post in Priya's own first-person founder voice: 150-220 words, a lesson or a story, no hard selling, at most 3 hashtags. No Hinglish.",
   email_draft: 'Email newsletter: JSON must also include "subject" (under 45 characters). Body: one short main story, one product highlight, one recipe or tip, 120-200 words. No hashtags. No Hinglish.',
 };

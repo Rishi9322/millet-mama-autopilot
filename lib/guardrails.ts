@@ -65,6 +65,7 @@ function formatProblems(channel: Channel, body: string): string[] {
     if (n >= 150) p.push(`Instagram caption must be under 150 words, this is ${n}.`);
     if (hashtags(body) < 3) p.push("Instagram caption needs 3-5 hashtags.");
   }
+  if (channel === "facebook_draft" && hashtags(body) > 3) p.push("Facebook post allows at most 3 hashtags.");
   if (channel === "linkedin_draft" && (n < 120 || n > 250)) p.push(`LinkedIn post must be 120-250 words, this is ${n}.`);
   if (channel === "email_draft") {
     const subject = body.match(/^Subject:\s*(.+)$/m)?.[1]?.trim();

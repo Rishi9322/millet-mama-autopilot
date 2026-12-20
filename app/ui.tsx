@@ -13,6 +13,7 @@ export const CHANNEL_COLOR: Record<string, string> = {
   telegram: "bg-telegram",
   discord: "bg-discord",
   instagram_draft: "bg-draft",
+  facebook_draft: "bg-draft",
   linkedin_draft: "bg-draft",
   email_draft: "bg-draft",
 };

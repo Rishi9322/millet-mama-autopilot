@@ -32,10 +32,10 @@ export const PILLARS = [
   { name: "Offers and launches", target: 15 },
 ] as const;
 
-export const CHANNELS = ["telegram", "discord", "instagram_draft", "linkedin_draft", "email_draft"] as const;
+export const CHANNELS = ["telegram", "discord", "instagram_draft", "facebook_draft", "linkedin_draft", "email_draft"] as const;
 export type Channel = (typeof CHANNELS)[number];
 // Published via API by the cron. Email (id kept as "email_draft" so existing rows stay valid) goes to the
-// newsletter subscribers through Resend; Instagram and LinkedIn stay copy-ready drafts posted by hand.
+// newsletter subscribers through Resend; Instagram, Facebook and LinkedIn stay copy-ready drafts posted by hand.
 export const LIVE_CHANNELS: Channel[] = ["telegram", "discord", "email_draft"];
 export const isLive = (c: string) => (LIVE_CHANNELS as string[]).includes(c);
 
@@ -43,6 +43,7 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
   telegram: "Telegram",
   discord: "Discord",
   instagram_draft: "Instagram (draft)",
+  facebook_draft: "Facebook (draft)",
   linkedin_draft: "LinkedIn (draft)",
   email_draft: "Email newsletter",
 };

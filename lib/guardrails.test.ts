@@ -89,6 +89,13 @@ test("linkedin needs 120-250 words", () => {
   assert.ok(rules(r).includes("block:format"));
 });
 
+test("facebook allows at most 3 hashtags", () => {
+  const ok = "Millets taste great with chai. #millet #snacks";
+  const tooMany = ok + " #pune #healthy #jowar";
+  assert.ok(!rules(checkPost({ channel: "facebook_draft", body: ok, sku: null })).includes("block:format"));
+  assert.ok(rules(checkPost({ channel: "facebook_draft", body: tooMany, sku: null })).includes("block:format"));
+});
+
 test("email subject must be under 50 characters", () => {
   const body = "Subject: This subject line is definitely far too long for an inbox\n\nHello!";
   assert.ok(rules(checkPost({ channel: "email_draft", body, sku: null })).includes("block:format"));

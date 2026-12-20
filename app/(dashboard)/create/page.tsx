@@ -70,7 +70,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
                 </label>
               ))}
             </div>
-            <p className="text-xs text-muted">Telegram, Discord and the email newsletter publish automatically. Instagram and LinkedIn come out as copy-ready drafts.</p>
+            <p className="text-xs text-muted">Telegram, Discord and the email newsletter publish automatically. Instagram, Facebook and LinkedIn come out as copy-ready drafts.</p>
           </fieldset>
 
           <div className="flex items-center gap-4 md:col-span-2">

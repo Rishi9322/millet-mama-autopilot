@@ -99,7 +99,7 @@ export async function scheduleAction(form: FormData) {
   await requireDashboard();
   const { db, post, topic } = await loadPost(str(form, "id"));
   const when = parseIST(str(form, "when"));
-  if (!isLive(post.channel)) return; // drafts for Instagram/LinkedIn/email are published by hand
+  if (!isLive(post.channel)) return; // Instagram/Facebook/LinkedIn drafts are posted by hand
   if (Number.isNaN(when.getTime()) || when.getTime() < Date.now() - 60_000) {
     redirect(`/queue?error=` + encodeURIComponent("Pick a time in the future (India time)."));
   }

@@ -73,7 +73,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
         </div>
       </section>
       <p className="-mt-6 max-w-prose text-sm text-muted">
-        Likes, views and clicks are not shown. Telegram channels and Discord webhooks don&apos;t give engagement numbers to a free bot, and these are test channels anyway. The next step would be reading Instagram and LinkedIn insights once those APIs are approved.
+        Likes, views and clicks are not shown. Telegram channels and Discord webhooks don&apos;t give engagement numbers to a free bot, and these are test channels anyway. The next step would be reading Instagram, Facebook and LinkedIn insights once those APIs are approved.
       </p>
 
       <section>
