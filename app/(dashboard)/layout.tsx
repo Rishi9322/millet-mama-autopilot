@@ -70,7 +70,7 @@ async function DemoNotice() {
   await connection();
   if (!(await hasDemo(await getDb()))) return null;
   return (
-    <div role="note" className="bg-jowar">
+    <div role="note" className="sticky top-0 z-30 bg-jowar shadow-sm">
       <p className="mx-auto max-w-6xl px-5 py-2 text-sm font-medium">
         Demo data is loaded: the made-up posts, visits, orders and teammates are marked demo and are never sent. Remove it on <Link href="/analytics" className="font-semibold underline">Analytics</Link>.
       </p>
