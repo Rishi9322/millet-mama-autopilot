@@ -1,6 +1,6 @@
 // Publishing engine. Called every minute by an external cron (POST /api/cron/publish)
 // and by the "Publish due now" button. Same code path for both.
-import { and, eq, lte, lt, inArray } from "drizzle-orm";
+import { and, eq, lte, lt, inArray, notLike } from "drizzle-orm";
 import { getDb } from "./db.ts";
 import { posts, publishLog, topics } from "./schema.ts";
 import { checkPost, isBlocked } from "./guardrails.ts";
@@ -49,7 +49,7 @@ async function sendDiscord(content: string): Promise<string> {
   throw new PublishError(`${why} (HTTP ${res.status}: ${j.message ?? "no details"})`, permanentStatus(res.status));
 }
 
-// Every live post links to the shop with its own id, so Insights can credit visits, carts and signups to it.
+// Every live post links to the shop with its own id, so Analytics can credit visits, carts and signups to it.
 // Added at send time (after the guardrail check); left off if it would push the post past the channel's limit.
 const LIMIT: Partial<Record<Channel, number>> = { telegram: 4096, discord: 2000 };
 export function withShopLink(channel: Channel, body: string, postId: string) {
@@ -75,7 +75,8 @@ export async function publishDue(): Promise<RunSummary> {
     .where(and(eq(posts.status, "publishing"), lt(posts.updatedAt, new Date(now.getTime() - STUCK_AFTER_MS))));
 
   const due = await db.select({ id: posts.id }).from(posts)
-    .where(and(eq(posts.status, "scheduled"), lte(posts.scheduledAt, now), inArray(posts.channel, LIVE_CHANNELS)))
+    .where(and(eq(posts.status, "scheduled"), lte(posts.scheduledAt, now), inArray(posts.channel, LIVE_CHANNELS),
+      notLike(posts.idempotencyKey, "demo:%"))) // demo posts (lib/demo.ts) are never sent, even after a Retry
     .limit(20);
 
   for (const { id } of due) summary[await publishOne(id)]++;

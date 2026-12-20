@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: ["/site", "/brand/", "/llms.txt"],
-      disallow: ["/$", "/create", "/queue", "/history", "/insights", "/api/"],
+      disallow: ["/$", "/create", "/queue", "/history", "/analytics", "/team", "/api/"],
     },
     sitemap: "https://millet.rishi-poddar.site/sitemap.xml",
   };

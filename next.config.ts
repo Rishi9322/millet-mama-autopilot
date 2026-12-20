@@ -29,6 +29,9 @@ const security = [
 const nextConfig: NextConfig = {
   poweredByHeader: false, // don't advertise the framework
   productionBrowserSourceMaps: false, // never ship readable source to browsers
+  async redirects() {
+    return [{ source: "/insights", destination: "/analytics", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: security },

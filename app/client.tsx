@@ -16,7 +16,7 @@ export function SubmitButton({ children, pending, variant = "primary", disabled 
   );
 }
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = "Copy text" }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -24,7 +24,7 @@ export function CopyButton({ text }: { text: string }) {
       onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
       className="btn btn-quiet"
     >
-      {copied ? "Copied" : "Copy text"}
+      {copied ? "Copied" : label}
     </button>
   );
 }
@@ -36,7 +36,7 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-semibold transition-colors ${
+      className={`inline-flex min-h-11 items-center rounded-full px-3 text-[0.95rem] font-semibold transition-colors ${
         active ? "bg-bajra text-white" : "text-ink hover:bg-stone hover:text-deep"
       }`}
     >

@@ -38,3 +38,14 @@ test("passwords are stored hashed, never as typed", async () => {
   const rows = await db.select().from(users);
   assert.ok(rows.length > 0 && rows.every((u) => u.passwordHash.startsWith("scrypt$") && !u.passwordHash.includes("ragi-chips-99")));
 });
+
+test("removing a teammate means they can't log in again, and the founder can't be removed", async () => {
+  await register(db, { name: "Zoya", email: "zoya@example.com", password: "bajra-cookies-1", invite: "team-code-789" });
+  const { removeUser, isActive } = await import("./users.ts");
+  assert.equal(await isActive(db, "zoya@example.com"), true);
+  assert.equal(await removeUser(db, "zoya@example.com"), true);
+  assert.equal(await isActive(db, "zoya@example.com"), false); // an old session cookie stops working for actions
+  assert.equal(await login(db, "zoya@example.com", "bajra-cookies-1"), null);
+  assert.equal(await removeUser(db, "founder"), false);
+  assert.equal(await isActive(db, "founder"), true);
+});

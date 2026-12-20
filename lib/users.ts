@@ -16,7 +16,8 @@ async function hashPassword(pw: string) {
   return `scrypt$${salt.toString("base64url")}$${(await hashOf(pw, salt, 32)).toString("base64url")}`;
 }
 async function checkPassword(pw: string, stored: string) {
-  const [, salt, hash] = stored.split("$");
+  const [kind, salt, hash] = stored.split("$");
+  if (kind !== "scrypt" || !salt || !hash) return false; // e.g. demo accounts: no password can match
   const want = Buffer.from(hash, "base64url"), got = await hashOf(pw, Buffer.from(salt, "base64url"), 32);
   return got.length === want.length && timingSafeEqual(got, want);
 }
@@ -40,4 +41,15 @@ export async function register(db: DB, f: { name: string; email: string; passwor
   if (f.password.length < MIN_PASSWORD) return { ok: false, error: `Use a password of at least ${MIN_PASSWORD} characters.` };
   const rows = await db.insert(users).values({ email, name, passwordHash: await hashPassword(f.password) }).onConflictDoNothing().returning();
   return rows.length ? { ok: true, user: email } : { ok: false, error: "That email already has an account. Log in instead." };
+}
+
+/** A session is only good while its account exists (the founder always does). */
+export async function isActive(db: DB, user: string) {
+  if (user === "founder") return true;
+  return (await db.select({ email: users.email }).from(users).where(eq(users.email, user))).length > 0;
+}
+
+export async function removeUser(db: DB, email: string) {
+  if (email === "founder") return false;
+  return (await db.delete(users).where(eq(users.email, email)).returning()).length > 0;
 }

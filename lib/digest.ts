@@ -43,7 +43,7 @@ export async function buildDigest(db: DB, now: Date) {
     "", "NEEDS YOU", needs.length ? needs.join("\n") : "- Nothing. All clear.",
     "", "THE SITE, LAST 24 HOURS",
     `Visitors: ${v.page_view ?? 0}. Added to cart: ${v.add_to_cart ?? 0}. Order wishes: ${s.orders} (Rs ${s.revenue}). New subscribers: ${s.subscribers}.`,
-    "", `Queue: ${SITE()}/queue`, `Insights: ${SITE()}/insights`,
+    "", `Queue: ${SITE()}/queue`, `Analytics: ${SITE()}/analytics`,
   ].join("\n");
   return { subject: `Millet Mama today: ${plural(upcoming.length, "post")} going out`, text };
 }
